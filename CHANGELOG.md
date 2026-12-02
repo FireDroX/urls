@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.16 — 2026-12-02
+
+- Sécurité : minimatch 11.0.9 (GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75) et cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m) dans les outils de développement.
+- Dépendances : mises à jour mineures et correctifs (NestJS 12.6, AWS SDK, Vite 8.4, ESLint 10.16, i18next, lucide-react, recharts…) et @testing-library/jest-dom 8.
+
 ## 0.2.15 — 2026-11-21
 
 - Les boutons « Nouveau tag » et « Nouveau dossier » de la page Organisation ouvrent bien leur formulaire quand aucun tag ou aucun dossier n'existe encore.
