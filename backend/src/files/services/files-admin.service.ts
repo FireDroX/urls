@@ -1,16 +1,28 @@
+import type { Readable } from 'node:stream';
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  signDownloadToken,
+  verifyDownloadToken,
+} from '../../common/download-token.js';
+import { DownloadTokenInvalidException } from '../../common/exceptions/files/download-token-invalid.exception.js';
 import { FileInUseException } from '../../common/exceptions/files/file-in-use.exception.js';
 import { FileNotFoundException } from '../../common/exceptions/files/file-not-found.exception.js';
 import { FileNotReadyException } from '../../common/exceptions/files/file-not-ready.exception.js';
+import type { StoredFileDescriptor } from '../../common/http/stored-file.response.js';
 import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { isLinkUsedUp } from '../../common/link-expiry.js';
 import { parseDto } from '../../common/parse-dto.js';
 import { isWellFormedLinkId } from '../../common/public-id.js';
 import {
   FILE_DOWNLOAD_URL_TTL_SECONDS,
+  FILE_UNKNOWN_MIME,
   FILES_STORAGE_QUOTA_BYTES,
 } from '../../common/variables.global.js';
-import type { StorageService } from '../../storage/services/storage.service.js';
+import type {
+  ObjectByteRange,
+  StorageService,
+} from '../../storage/services/storage.service.js';
 import { listFilesQuerySchema } from '../dto/in/list-files-query.dto.js';
 import type { StoredFile } from '../entities/stored-file.entity.js';
 import { isFileInUse } from '../file-usage.js';
@@ -21,6 +33,11 @@ export interface FileEntry {
   file: StoredFile;
   inUse: boolean;
   expired: boolean;
+}
+
+export interface FileContent {
+  descriptor: StoredFileDescriptor;
+  openStream: (range?: ObjectByteRange) => Promise<Readable>;
 }
 
 export interface FilesOverview {
@@ -35,12 +52,19 @@ export interface FilesOverview {
 
 @Injectable()
 export class FilesAdminService {
+  private readonly downloadTokenSecret: string;
+
   constructor(
     @Inject('FilesRepository')
     private readonly repository: StoredFileRepository,
     @Inject('StorageService') private readonly storage: StorageService,
     private readonly deletion: FileDeletionService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.downloadTokenSecret = config.getOrThrow<string>(
+      'DOWNLOAD_TOKEN_SECRET',
+    );
+  }
 
   async list(query: unknown): Promise<FilesOverview> {
     const { orphans } = parseDto(listFilesQuerySchema, query);
@@ -85,11 +109,43 @@ export class FilesAdminService {
     if (file.status !== 'ready') {
       throw new FileNotReadyException();
     }
-    return this.storage.getPresignedDownloadUrl(
-      file.s3Key,
-      file.name,
-      FILE_DOWNLOAD_URL_TTL_SECONDS,
+    const token = signDownloadToken(
+      {
+        scope: 'file',
+        fileId: file.publicId,
+        expiresAt:
+          Math.floor(Date.now() / 1000) + FILE_DOWNLOAD_URL_TTL_SECONDS,
+      },
+      this.downloadTokenSecret,
     );
+    return `/api/files/${encodeURIComponent(file.publicId)}/content?token=${token}`;
+  }
+
+  async openContent(publicId: string, token: unknown): Promise<FileContent> {
+    const authorized = verifyDownloadToken(
+      token,
+      this.downloadTokenSecret,
+      { scope: 'file', fileId: publicId },
+      new Date(),
+    );
+    if (!authorized) {
+      throw new DownloadTokenInvalidException();
+    }
+    const file = await this.find(publicId);
+    if (file.status !== 'ready') {
+      throw new FileNotReadyException();
+    }
+    const { size, etag, lastModified } = await this.storage.stat(file.s3Key);
+    return {
+      descriptor: {
+        size,
+        etag,
+        lastModified,
+        mimeType: file.mime ?? FILE_UNKNOWN_MIME,
+        filename: file.name,
+      },
+      openStream: (range) => this.storage.openStream(file.s3Key, range),
+    };
   }
 
   private async find(publicId: string): Promise<StoredFile> {

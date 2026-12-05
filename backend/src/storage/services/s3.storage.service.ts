@@ -21,6 +21,7 @@ import {
 } from '@nestjs/common';
 import { SignatureV4 } from '@smithy/signature-v4';
 import { StorageQuotaExceededException } from '../../common/exceptions/storage/storage-quota-exceeded.exception.js';
+import { StoredObjectNotFoundException } from '../../common/exceptions/storage/stored-object-not-found.exception.js';
 import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { UploadNotFoundException } from '../../common/exceptions/storage/upload-not-found.exception.js';
 import {
@@ -30,8 +31,10 @@ import {
 } from '../../common/variables.global.js';
 import type { StorageSettings } from '../storage.config.js';
 import type {
+  ObjectByteRange,
   StorageService,
   StorageUsage,
+  StoredObjectStat,
   UploadedPart,
 } from './storage.service.js';
 
@@ -43,6 +46,7 @@ interface RustfsQuotaStats {
 const QUOTA_EXCEEDED_PATTERN = /quota exceeded/i;
 const NO_SUCH_UPLOAD = 'NoSuchUpload';
 const NO_SUCH_KEY = 'NoSuchKey';
+const NOT_FOUND = 'NotFound';
 
 @Injectable()
 export class S3StorageService
@@ -219,6 +223,36 @@ export class S3StorageService
     return Body as Readable;
   }
 
+  async stat(key: string): Promise<StoredObjectStat> {
+    const head = await this.readObject('HeadObject', () =>
+      this.internalClient.send(
+        new HeadObjectCommand({ Bucket: this.settings.bucket, Key: key }),
+      ),
+    );
+    return {
+      size: head.ContentLength ?? 0,
+      etag: head.ETag ?? '',
+      lastModified: head.LastModified ?? new Date(0),
+    };
+  }
+
+  async openStream(key: string, range?: ObjectByteRange): Promise<Readable> {
+    const { Body } = await this.readObject('GetObject', () =>
+      this.internalClient.send(
+        new GetObjectCommand({
+          Bucket: this.settings.bucket,
+          Key: key,
+          Range: range ? `bytes=${range.start}-${range.end}` : undefined,
+        }),
+      ),
+    );
+    if (!Body) {
+      this.logger.error('GetObject answered without a body');
+      throw new StorageUnavailableException();
+    }
+    return Body as Readable;
+  }
+
   async deleteObject(key: string): Promise<void> {
     await this.run('DeleteObject', async () => {
       try {
@@ -241,6 +275,21 @@ export class S3StorageService
       return await request();
     } catch (error) {
       throw this.translate(operation, error);
+    }
+  }
+
+  private async readObject<Output>(
+    operation: string,
+    request: () => Promise<Output>,
+  ): Promise<Output> {
+    try {
+      return await request();
+    } catch (error) {
+      if (isMissingObject(error)) {
+        throw new StoredObjectNotFoundException();
+      }
+      this.logger.error(`S3 ${operation} failed (${errorLabel(error)})`);
+      throw new StorageUnavailableException();
     }
   }
 
@@ -310,6 +359,21 @@ function isNoSuchUpload(error: unknown): boolean {
 
 function isAbsentObject(error: unknown): boolean {
   return error instanceof Error && error.name === NO_SUCH_KEY;
+}
+
+function isMissingObject(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === NO_SUCH_KEY || error.name === NOT_FOUND)
+  );
+}
+
+function errorLabel(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'unknown';
+  }
+  const { Code } = error as Error & { Code?: unknown };
+  return typeof Code === 'string' ? Code : error.name;
 }
 
 function contentDisposition(filename: string): string {

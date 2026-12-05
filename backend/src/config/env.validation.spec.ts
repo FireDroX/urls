@@ -11,6 +11,7 @@ function validConfig(): Record<string, unknown> {
     JWT_ACCESS_SECRET: STRONG_ACCESS,
     JWT_REFRESH_SECRET: STRONG_REFRESH,
     IP_HASH_SECRET: 'e'.repeat(16) + 'f'.repeat(16),
+    DOWNLOAD_TOKEN_SECRET: 'g'.repeat(16) + 'h'.repeat(16),
     DB_HOST: 'mariadb',
     DB_USERNAME: 'urls_app',
     DB_DATABASE: 'urls',
@@ -47,6 +48,7 @@ describe('validateEnvironment', () => {
     'JWT_ACCESS_SECRET',
     'JWT_REFRESH_SECRET',
     'IP_HASH_SECRET',
+    'DOWNLOAD_TOKEN_SECRET',
     'DB_HOST',
     'DB_USERNAME',
     'DB_DATABASE',
@@ -84,6 +86,28 @@ describe('validateEnvironment', () => {
     expect(
       problemsFor({ ...validConfig(), IP_HASH_SECRET: 'changeme' }),
     ).toEqual(['IP_HASH_SECRET: uses a well-known default value']);
+  });
+
+  it('rejects a download token secret shorter than 32 characters', () => {
+    expect(
+      problemsFor({ ...validConfig(), DOWNLOAD_TOKEN_SECRET: 'x'.repeat(31) }),
+    ).toEqual(['DOWNLOAD_TOKEN_SECRET: must be at least 32 characters long']);
+  });
+
+  it('rejects a known default download token secret', () => {
+    expect(
+      problemsFor({ ...validConfig(), DOWNLOAD_TOKEN_SECRET: 'changeme' }),
+    ).toEqual(['DOWNLOAD_TOKEN_SECRET: uses a well-known default value']);
+  });
+
+  it.each([
+    ['JWT_ACCESS_SECRET', STRONG_ACCESS],
+    ['JWT_REFRESH_SECRET', STRONG_REFRESH],
+    ['IP_HASH_SECRET', 'e'.repeat(16) + 'f'.repeat(16)],
+  ])('rejects a download token secret equal to %s', (key, value) => {
+    expect(
+      problemsFor({ ...validConfig(), DOWNLOAD_TOKEN_SECRET: value }),
+    ).toEqual([`DOWNLOAD_TOKEN_SECRET: must differ from ${key}`]);
   });
 
   it('rejects a short storage secret', () => {
