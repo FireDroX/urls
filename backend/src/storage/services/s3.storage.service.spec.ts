@@ -19,7 +19,6 @@ import { S3StorageService } from './s3.storage.service.js';
 
 const settings: StorageSettings = {
   endpoint: 'http://rustfs:9000',
-  publicEndpoint: 'https://cdn.example.org',
   region: 'us-east-1',
   bucket: 'urls',
   accessKeyId: 'urls_app',
@@ -27,34 +26,13 @@ const settings: StorageSettings = {
 };
 
 function service(): S3StorageService {
-  return new S3StorageService(
-    settings,
-    s3ClientFor(settings, settings.endpoint),
-    s3ClientFor(settings, settings.publicEndpoint),
-  );
+  return new S3StorageService(settings, s3ClientFor(settings));
 }
 
 describe('S3StorageService', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  it('signs download URLs with the public host and forces an attachment', async () => {
-    const url = new URL(
-      await service().getPresignedDownloadUrl(
-        'd/abc/1',
-        'rapport final.pdf',
-        60,
-      ),
-    );
-
-    expect(url.origin).toBe('https://cdn.example.org');
-    expect(url.pathname).toBe('/urls/d/abc/1');
-    expect(url.searchParams.get('X-Amz-Expires')).toBe('60');
-    expect(url.searchParams.get('response-content-disposition')).toBe(
-      `attachment; filename="rapport final.pdf"; filename*=UTF-8''rapport%20final.pdf`,
-    );
   });
 
   it('reads usage and quota from the signed RustFS quota-stats endpoint', async () => {
@@ -109,11 +87,7 @@ describe('S3StorageService', () => {
 
     beforeEach(() => {
       send = vi.fn();
-      storage = new S3StorageService(
-        settings,
-        { send } as unknown as S3Client,
-        s3ClientFor(settings, settings.publicEndpoint),
-      );
+      storage = new S3StorageService(settings, { send } as unknown as S3Client);
     });
 
     function s3Error(name: string, message: string): Error {

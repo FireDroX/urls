@@ -112,13 +112,14 @@ describe('FileUploadsService', () => {
     };
     storage = {
       getUsage: vi.fn(),
-      getPresignedDownloadUrl: vi.fn(),
       createMultipartUpload: vi.fn().mockResolvedValue('upload-1'),
       uploadPart: vi.fn().mockResolvedValue(undefined),
       listParts: vi.fn().mockResolvedValue([]),
       completeMultipartUpload: vi.fn().mockResolvedValue(undefined),
       abortMultipartUpload: vi.fn().mockResolvedValue(undefined),
       getObjectSize: vi.fn(),
+      stat: vi.fn(),
+      openStream: vi.fn(),
       openObjectStream: vi.fn(),
       deleteObject: vi.fn(),
     };

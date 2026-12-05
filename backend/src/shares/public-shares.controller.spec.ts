@@ -132,6 +132,7 @@ describe('PublicSharesController content route', () => {
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
     expect(headers['Content-Security-Policy']).toContain('sandbox');
     expect(headers['Cache-Control']).toBe('private, no-store');
+    expect(JSON.stringify(set.mock.calls)).not.toContain('X-Amz-');
     expectNoCounting();
   });
 

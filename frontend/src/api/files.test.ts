@@ -39,9 +39,9 @@ describe('files api', () => {
   })
 
   it('returns the download url', async () => {
-    vi.mocked(apiClient.post).mockResolvedValue(envelope({ url: 'https://cdn.example/f' }))
+    vi.mocked(apiClient.post).mockResolvedValue(envelope({ url: '/api/files/abc/content?token=abc' }))
 
-    await expect(createFileDownloadUrl('abc')).resolves.toBe('https://cdn.example/f')
+    await expect(createFileDownloadUrl('abc')).resolves.toBe('/api/files/abc/content?token=abc')
     expect(apiClient.post).toHaveBeenCalledWith('/files/abc/download')
   })
 })

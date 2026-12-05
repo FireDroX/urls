@@ -24,11 +24,6 @@ export interface ObjectByteRange {
 
 export interface StorageService {
   getUsage(): Promise<StorageUsage>;
-  getPresignedDownloadUrl(
-    key: string,
-    filename: string,
-    expiresInSeconds: number,
-  ): Promise<string>;
   createMultipartUpload(key: string): Promise<string>;
   uploadPart(
     key: string,

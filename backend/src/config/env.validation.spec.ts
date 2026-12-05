@@ -140,13 +140,6 @@ describe('validateEnvironment', () => {
     },
   );
 
-  it('accepts a missing S3_PUBLIC_ENDPOINT but rejects an invalid one', () => {
-    expect(problemsFor(validConfig())).toEqual([]);
-    expect(
-      problemsFor({ ...validConfig(), S3_PUBLIC_ENDPOINT: 'cdn.example.org' }),
-    ).toEqual(['S3_PUBLIC_ENDPOINT: must be an http:// or https:// URL']);
-  });
-
   it('rejects an ADMIN_PASSWORD that is too short or a known default', () => {
     expect(problemsFor({ ...validConfig(), ADMIN_PASSWORD: 'Ab1!' })).toEqual([
       'ADMIN_PASSWORD: must be at least 12 characters long',

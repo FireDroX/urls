@@ -18,9 +18,9 @@ describe('public shares api', () => {
   it('asks a download URL with the Turnstile token and returns it', async () => {
     const post = vi
       .spyOn(apiClient, 'post')
-      .mockResolvedValue({ data: { status: 'success', data: { url: 'https://cdn.example/file' } } })
+      .mockResolvedValue({ data: { status: 'success', data: { url: '/api/public/shares/share123/files/a%2Fb/content?token=abc' } } })
 
-    await expect(requestShareDownload('share123', 'a/b', 'token')).resolves.toBe('https://cdn.example/file')
+    await expect(requestShareDownload('share123', 'a/b', 'token')).resolves.toBe('/api/public/shares/share123/files/a%2Fb/content?token=abc')
 
     expect(post).toHaveBeenCalledWith('/public/shares/share123/files/a%2Fb/download', { turnstileToken: 'token' })
   })

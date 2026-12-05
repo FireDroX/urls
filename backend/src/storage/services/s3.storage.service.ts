@@ -12,7 +12,6 @@ import {
   S3Client,
   UploadPartCommand,
 } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   Inject,
   Injectable,
@@ -57,7 +56,6 @@ export class S3StorageService
   constructor(
     @Inject('StorageSettings') private readonly settings: StorageSettings,
     @Inject('S3InternalClient') private readonly internalClient: S3Client,
-    @Inject('S3PresignClient') private readonly presignClient: S3Client,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -79,22 +77,6 @@ export class S3StorageService
       usedBytes: stats.current_usage ?? null,
       quotaBytes: stats.quota_limit ?? null,
     };
-  }
-
-  getPresignedDownloadUrl(
-    key: string,
-    filename: string,
-    expiresInSeconds: number,
-  ): Promise<string> {
-    return getSignedUrl(
-      this.presignClient,
-      new GetObjectCommand({
-        Bucket: this.settings.bucket,
-        Key: key,
-        ResponseContentDisposition: contentDisposition(filename),
-      }),
-      { expiresIn: expiresInSeconds },
-    );
   }
 
   async createMultipartUpload(key: string): Promise<string> {
@@ -374,9 +356,4 @@ function errorLabel(error: unknown): string {
   }
   const { Code } = error as Error & { Code?: unknown };
   return typeof Code === 'string' ? Code : error.name;
-}
-
-function contentDisposition(filename: string): string {
-  const asciiFallback = filename.replace(/[^\x20-\x7e]|["\\]/g, '_');
-  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
