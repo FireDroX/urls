@@ -59,7 +59,7 @@ function renderAt(path = '/d/share123') {
 
 beforeEach(() => {
   vi.mocked(getPublicShare).mockResolvedValue(share)
-  vi.mocked(requestShareDownload).mockResolvedValue('https://cdn.example/urls/key?X-Amz-Signature=abc')
+  vi.mocked(requestShareDownload).mockResolvedValue('/api/public/shares/share123/files/file1234/content?token=abc')
 })
 
 afterEach(async () => {
@@ -93,7 +93,7 @@ describe('ShareDownload', () => {
     renderAt()
 
     await user.click(await screen.findByRole('button', { name: 'Télécharger rapport.pdf' }))
-    await waitFor(() => expect(startDownload).toHaveBeenCalledWith('https://cdn.example/urls/key?X-Amz-Signature=abc'))
+    await waitFor(() => expect(startDownload).toHaveBeenCalledWith('/api/public/shares/share123/files/file1234/content?token=abc'))
     expect(requestShareDownload).toHaveBeenCalledWith('share123', 'file0001', 'token-0')
 
     await user.click(screen.getByRole('button', { name: 'Télécharger photos.zip' }))

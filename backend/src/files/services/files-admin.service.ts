@@ -1,4 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  signDownloadToken,
+  verifyDownloadToken,
+} from '../../common/download-token.js';
+import { DownloadTokenInvalidException } from '../../common/exceptions/files/download-token-invalid.exception.js';
 import { FileInUseException } from '../../common/exceptions/files/file-in-use.exception.js';
 import { FileNotFoundException } from '../../common/exceptions/files/file-not-found.exception.js';
 import { FileNotReadyException } from '../../common/exceptions/files/file-not-ready.exception.js';
@@ -14,6 +20,10 @@ import type { StorageService } from '../../storage/services/storage.service.js';
 import { listFilesQuerySchema } from '../dto/in/list-files-query.dto.js';
 import type { StoredFile } from '../entities/stored-file.entity.js';
 import { isFileInUse } from '../file-usage.js';
+import {
+  openStoredFileContent,
+  type FileContent,
+} from '../stored-file-content.js';
 import type { StoredFileRepository } from '../persistence/stored-file.repository.js';
 import { FileDeletionService } from './file-deletion.service.js';
 
@@ -35,12 +45,19 @@ export interface FilesOverview {
 
 @Injectable()
 export class FilesAdminService {
+  private readonly downloadTokenSecret: string;
+
   constructor(
     @Inject('FilesRepository')
     private readonly repository: StoredFileRepository,
     @Inject('StorageService') private readonly storage: StorageService,
     private readonly deletion: FileDeletionService,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.downloadTokenSecret = config.getOrThrow<string>(
+      'DOWNLOAD_TOKEN_SECRET',
+    );
+  }
 
   async list(query: unknown): Promise<FilesOverview> {
     const { orphans } = parseDto(listFilesQuerySchema, query);
@@ -85,11 +102,33 @@ export class FilesAdminService {
     if (file.status !== 'ready') {
       throw new FileNotReadyException();
     }
-    return this.storage.getPresignedDownloadUrl(
-      file.s3Key,
-      file.name,
-      FILE_DOWNLOAD_URL_TTL_SECONDS,
+    const token = signDownloadToken(
+      {
+        scope: 'file',
+        fileId: file.publicId,
+        expiresAt:
+          Math.floor(Date.now() / 1000) + FILE_DOWNLOAD_URL_TTL_SECONDS,
+      },
+      this.downloadTokenSecret,
     );
+    return `/api/files/${encodeURIComponent(file.publicId)}/content?token=${token}`;
+  }
+
+  async openContent(publicId: string, token: unknown): Promise<FileContent> {
+    const authorized = verifyDownloadToken(
+      token,
+      this.downloadTokenSecret,
+      { scope: 'file', fileId: publicId },
+      new Date(),
+    );
+    if (!authorized) {
+      throw new DownloadTokenInvalidException();
+    }
+    const file = await this.find(publicId);
+    if (file.status !== 'ready') {
+      throw new FileNotReadyException();
+    }
+    return openStoredFileContent(this.storage, file);
   }
 
   private async find(publicId: string): Promise<StoredFile> {

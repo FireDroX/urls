@@ -1,6 +1,7 @@
 import { InvalidEnvironmentException } from '../common/exceptions/config/invalid-environment.exception.js';
 import {
   KNOWN_DEFAULT_SECRETS,
+  MIN_DOWNLOAD_TOKEN_SECRET_LENGTH,
   MIN_IP_HASH_SECRET_LENGTH,
   MIN_JWT_SECRET_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -70,14 +71,20 @@ function distinctJwtSecrets(config: RawEnvironment): string[] {
   return [];
 }
 
-function httpUrlProblems(
-  config: RawEnvironment,
-  key: string,
-  isRequired: boolean,
-): string[] {
+function distinctDownloadTokenSecret(config: RawEnvironment): string[] {
+  const secret = readValue(config, 'DOWNLOAD_TOKEN_SECRET');
+  if (secret === undefined) {
+    return [];
+  }
+  return ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'IP_HASH_SECRET']
+    .filter((key) => readValue(config, key) === secret)
+    .map((key) => `DOWNLOAD_TOKEN_SECRET: must differ from ${key}`);
+}
+
+function httpUrlProblems(config: RawEnvironment, key: string): string[] {
   const value = readValue(config, key);
   if (value === undefined) {
-    return isRequired ? [`${key}: is required`] : [];
+    return [`${key}: is required`];
   }
   const protocol = URL.parse(value.trim())?.protocol;
   return protocol === 'http:' || protocol === 'https:'
@@ -102,17 +109,22 @@ export function validateEnvironment(config: RawEnvironment): RawEnvironment {
     return config;
   }
   const problems = [
-    ...httpUrlProblems(config, 'PUBLIC_URL', true),
+    ...httpUrlProblems(config, 'PUBLIC_URL'),
     ...requiredSecret(config, 'JWT_ACCESS_SECRET', MIN_JWT_SECRET_LENGTH),
     ...requiredSecret(config, 'JWT_REFRESH_SECRET', MIN_JWT_SECRET_LENGTH),
     ...distinctJwtSecrets(config),
     ...requiredSecret(config, 'IP_HASH_SECRET', MIN_IP_HASH_SECRET_LENGTH),
+    ...requiredSecret(
+      config,
+      'DOWNLOAD_TOKEN_SECRET',
+      MIN_DOWNLOAD_TOKEN_SECRET_LENGTH,
+    ),
+    ...distinctDownloadTokenSecret(config),
     ...required(config, 'DB_HOST'),
     ...required(config, 'DB_USERNAME'),
     ...required(config, 'DB_DATABASE'),
     ...requiredSecret(config, 'DB_PASSWORD'),
-    ...httpUrlProblems(config, 'S3_ENDPOINT', true),
-    ...httpUrlProblems(config, 'S3_PUBLIC_ENDPOINT', false),
+    ...httpUrlProblems(config, 'S3_ENDPOINT'),
     ...required(config, 'S3_ACCESS_KEY'),
     ...required(config, 'S3_BUCKET'),
     ...requiredSecret(config, 'S3_SECRET_KEY', MIN_STORAGE_SECRET_LENGTH),

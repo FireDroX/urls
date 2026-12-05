@@ -1,4 +1,10 @@
+import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  signDownloadToken,
+  verifyDownloadToken,
+} from '../../common/download-token.js';
+import { DownloadTokenInvalidException } from '../../common/exceptions/files/download-token-invalid.exception.js';
 import { InvalidTurnstileTokenException } from '../../common/exceptions/auth/invalid-turnstile-token.exception.js';
 import { ShareExpiredException } from '../../common/exceptions/shares/share-expired.exception.js';
 import { ShareNotFoundException } from '../../common/exceptions/shares/share-not-found.exception.js';
@@ -25,7 +31,24 @@ const VISITOR: Visitor = {
   userAgent: 'Mozilla/5.0',
   country: 'FR',
 };
-const PRESIGNED_URL = 'https://cdn.example/urls/shares/key?X-Amz-Signature=abc';
+const SECRET = 's'.repeat(32);
+const CONTENT_URL_PATTERN =
+  /^\/api\/public\/shares\/share123\/files\/file1234\/content\?token=([\w.-]+)$/;
+
+function tokenFor(
+  overrides: Partial<Parameters<typeof signDownloadToken>[0]> = {},
+): string {
+  return signDownloadToken(
+    {
+      scope: 'share',
+      fileId: 'file1234',
+      shareId: 'share123',
+      expiresAt: Math.floor(Date.now() / 1000) + 60,
+      ...overrides,
+    },
+    SECRET,
+  );
+}
 
 function buildShare(overrides: Partial<Link> = {}): Link {
   return {
@@ -74,13 +97,19 @@ describe('PublicSharesService', () => {
     findByPublicId: ReturnType<typeof vi.fn>;
     incrementDownloadCount: ReturnType<typeof vi.fn>;
   };
-  let files: { listForLink: ReturnType<typeof vi.fn> };
+  let files: {
+    listForLink: ReturnType<typeof vi.fn>;
+    findInLink: ReturnType<typeof vi.fn>;
+  };
   let events: {
     recordView: ReturnType<typeof vi.fn>;
     recordDownload: ReturnType<typeof vi.fn>;
   };
   let turnstile: { verify: ReturnType<typeof vi.fn> };
-  let storage: { getPresignedDownloadUrl: ReturnType<typeof vi.fn> };
+  let storage: {
+    stat: ReturnType<typeof vi.fn>;
+    openStream: ReturnType<typeof vi.fn>;
+  };
   let service: PublicSharesService;
 
   beforeEach(() => {
@@ -88,14 +117,22 @@ describe('PublicSharesService', () => {
       findByPublicId: vi.fn().mockResolvedValue(buildShare()),
       incrementDownloadCount: vi.fn().mockResolvedValue(true),
     };
-    files = { listForLink: vi.fn().mockResolvedValue([buildFile()]) };
+    files = {
+      listForLink: vi.fn().mockResolvedValue([buildFile()]),
+      findInLink: vi.fn().mockResolvedValue(buildFile()),
+    };
     events = {
       recordView: vi.fn().mockResolvedValue(undefined),
       recordDownload: vi.fn().mockResolvedValue(undefined),
     };
     turnstile = { verify: vi.fn().mockResolvedValue(true) };
     storage = {
-      getPresignedDownloadUrl: vi.fn().mockResolvedValue(PRESIGNED_URL),
+      stat: vi.fn().mockResolvedValue({
+        size: 10,
+        etag: '"etag"',
+        lastModified: new Date('2026-01-01T00:00:00Z'),
+      }),
+      openStream: vi.fn(),
     };
     service = new PublicSharesService(
       repository as unknown as ShareRepository,
@@ -103,6 +140,7 @@ describe('PublicSharesService', () => {
       events as unknown as EventsService,
       turnstile as unknown as TurnstileService,
       storage as unknown as StorageService,
+      { getOrThrow: () => SECRET } as unknown as ConfigService,
     );
   });
 
@@ -207,7 +245,7 @@ describe('PublicSharesService', () => {
   describe('download', () => {
     const BODY = { turnstileToken: 'token' };
 
-    it('verifies Turnstile with the client IP, counts the download and signs a short URL', async () => {
+    it('verifies Turnstile with the client IP, counts the download and signs a short token URL', async () => {
       const url = await service.download('share123', 'file1234', BODY, VISITOR);
 
       expect(turnstile.verify).toHaveBeenCalledWith('token', VISITOR.ip);
@@ -215,13 +253,27 @@ describe('PublicSharesService', () => {
         'share-uuid',
         expect.any(Date),
       );
-      expect(storage.getPresignedDownloadUrl).toHaveBeenCalledWith(
-        'shares/opaque-key',
-        'Vidéo de l’été.mp4',
-        SHARE_DOWNLOAD_URL_TTL_SECONDS,
-      );
       expect(events.recordDownload).toHaveBeenCalledWith('share-uuid', VISITOR);
-      expect(url).toBe(PRESIGNED_URL);
+      expect(url).not.toContain('X-Amz-');
+      const match = CONTENT_URL_PATTERN.exec(url);
+      expect(match).not.toBeNull();
+      const token = match![1];
+      expect(
+        verifyDownloadToken(
+          token,
+          SECRET,
+          { scope: 'share', fileId: 'file1234', shareId: 'share123' },
+          new Date(),
+        ),
+      ).toBe(true);
+      expect(
+        verifyDownloadToken(
+          token,
+          SECRET,
+          { scope: 'share', fileId: 'file1234', shareId: 'share123' },
+          new Date(Date.now() + (SHARE_DOWNLOAD_URL_TTL_SECONDS + 1) * 1000),
+        ),
+      ).toBe(false);
     });
 
     it('rejects a refused Turnstile challenge before any lookup or URL', async () => {
@@ -232,7 +284,6 @@ describe('PublicSharesService', () => {
       ).rejects.toBeInstanceOf(InvalidTurnstileTokenException);
       expect(repository.findByPublicId).not.toHaveBeenCalled();
       expect(repository.incrementDownloadCount).not.toHaveBeenCalled();
-      expect(storage.getPresignedDownloadUrl).not.toHaveBeenCalled();
       expect(events.recordDownload).not.toHaveBeenCalled();
     });
 
@@ -300,13 +351,112 @@ describe('PublicSharesService', () => {
         service.download('share123', 'file1234', BODY, VISITOR),
       ]);
 
-      expect(results[0]).toEqual({ status: 'fulfilled', value: PRESIGNED_URL });
+      expect(results[0]).toMatchObject({ status: 'fulfilled' });
       expect(results[1]).toMatchObject({ status: 'rejected' });
       expect((results[1] as PromiseRejectedResult).reason).toBeInstanceOf(
         ShareExpiredException,
       );
-      expect(storage.getPresignedDownloadUrl).toHaveBeenCalledTimes(1);
       expect(events.recordDownload).toHaveBeenCalledTimes(1);
     });
+  });
+
+  describe('openContent', () => {
+    it('describes the file and never counts a download or records an event', async () => {
+      const content = await service.openContent(
+        'share123',
+        'file1234',
+        tokenFor(),
+      );
+
+      expect(files.findInLink).toHaveBeenCalledWith('share-uuid', 'file1234');
+      expect(content.descriptor).toMatchObject({
+        size: 10,
+        mimeType: 'video/mp4',
+        filename: 'Vidéo de l’été.mp4',
+      });
+      await content.openStream({ start: 0, end: 4 });
+      expect(storage.openStream).toHaveBeenCalledWith('shares/opaque-key', {
+        start: 0,
+        end: 4,
+      });
+      expect(repository.incrementDownloadCount).not.toHaveBeenCalled();
+      expect(events.recordDownload).not.toHaveBeenCalled();
+      expect(events.recordView).not.toHaveBeenCalled();
+    });
+
+    it('serves the same token again', async () => {
+      const token = tokenFor();
+
+      await service.openContent('share123', 'file1234', token);
+
+      await expect(
+        service.openContent('share123', 'file1234', token),
+      ).resolves.toBeDefined();
+    });
+
+    it.each([
+      ['absent', undefined],
+      ['forged', 'forged.token'],
+      ['expired', tokenFor({ expiresAt: Math.floor(Date.now() / 1000) - 1 })],
+      ['for another file', tokenFor({ fileId: 'other123' })],
+      ['for another share', tokenFor({ shareId: 'other123' })],
+      [
+        'of the admin file scope',
+        tokenFor({ scope: 'file', shareId: undefined }),
+      ],
+    ])(
+      'answers forbidden for a token %s before any lookup',
+      async (_label, token) => {
+        await expect(
+          service.openContent('share123', 'file1234', token),
+        ).rejects.toBeInstanceOf(DownloadTokenInvalidException);
+        expect(repository.findByPublicId).not.toHaveBeenCalled();
+        expect(files.findInLink).not.toHaveBeenCalled();
+        expect(storage.stat).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      [
+        'a missing share',
+        () => repository.findByPublicId.mockResolvedValue(null),
+      ],
+      [
+        'a disabled share',
+        () =>
+          repository.findByPublicId.mockResolvedValue(
+            buildShare({ disabled: true }),
+          ),
+      ],
+      ['a missing file', () => files.findInLink.mockResolvedValue(null)],
+      [
+        'a file not ready',
+        () =>
+          files.findInLink.mockResolvedValue(
+            buildFile({ status: 'verifying' }),
+          ),
+      ],
+    ])('answers not found for %s', async (_label, arrange) => {
+      arrange();
+
+      await expect(
+        service.openContent('share123', 'file1234', tokenFor()),
+      ).rejects.toEqual(new ShareNotFoundException());
+      expect(storage.stat).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['expired', { expiresAt: new Date(Date.now() - 1000) }],
+      ['used up', { maxDownloads: 1, downloadCount: 1 }],
+    ])(
+      'still serves a valid token on a share %s',
+      async (_label, overrides) => {
+        repository.findByPublicId.mockResolvedValue(buildShare(overrides));
+
+        await expect(
+          service.openContent('share123', 'file1234', tokenFor()),
+        ).resolves.toBeDefined();
+      },
+    );
   });
 });

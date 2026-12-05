@@ -1,7 +1,14 @@
+import type { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  signDownloadToken,
+  verifyDownloadToken,
+} from '../../common/download-token.js';
+import { DownloadTokenInvalidException } from '../../common/exceptions/files/download-token-invalid.exception.js';
 import { FileInUseException } from '../../common/exceptions/files/file-in-use.exception.js';
 import { FileNotFoundException } from '../../common/exceptions/files/file-not-found.exception.js';
 import { FileNotReadyException } from '../../common/exceptions/files/file-not-ready.exception.js';
+import { StoredObjectNotFoundException } from '../../common/exceptions/storage/stored-object-not-found.exception.js';
 import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { ValidationException } from '../../common/exceptions/validation.exception.js';
 import {
@@ -16,6 +23,11 @@ import type { FileDeletionService } from './file-deletion.service.js';
 import { FilesAdminService } from './files-admin.service.js';
 
 const USER_ID = 'user-1';
+const SECRET = 's'.repeat(32);
+
+function tokenOf(url: string): string {
+  return new URL(url, 'http://localhost').searchParams.get('token') ?? '';
+}
 
 function buildLink(overrides: Partial<Link> = {}): Link {
   return {
@@ -60,7 +72,8 @@ describe('FilesAdminService', () => {
   };
   let storage: {
     getUsage: ReturnType<typeof vi.fn>;
-    getPresignedDownloadUrl: ReturnType<typeof vi.fn>;
+    stat: ReturnType<typeof vi.fn>;
+    openStream: ReturnType<typeof vi.fn>;
   };
   let deletion: { erase: ReturnType<typeof vi.fn> };
   let service: FilesAdminService;
@@ -75,13 +88,15 @@ describe('FilesAdminService', () => {
     };
     storage = {
       getUsage: vi.fn().mockResolvedValue({ usedBytes: 5, quotaBytes: 10 }),
-      getPresignedDownloadUrl: vi.fn().mockResolvedValue('https://signed'),
+      stat: vi.fn(),
+      openStream: vi.fn(),
     };
     deletion = { erase: vi.fn().mockResolvedValue(undefined) };
     service = new FilesAdminService(
       repository as unknown as StoredFileRepository,
       storage as unknown as StorageService,
       deletion as unknown as FileDeletionService,
+      { getOrThrow: () => SECRET } as unknown as ConfigService,
     );
   });
 
@@ -257,19 +272,40 @@ describe('FilesAdminService', () => {
   });
 
   describe('createDownloadUrl', () => {
-    it('signs a short download URL for a ready file', async () => {
+    it('returns a relative content URL with a signed token and no storage call', async () => {
       repository.findByPublicIdWithLink.mockResolvedValue(
         buildFile('file1234', buildLink()),
       );
 
-      await expect(service.createDownloadUrl('file1234')).resolves.toBe(
-        'https://signed',
+      const url = await service.createDownloadUrl('file1234');
+
+      expect(url).toMatch(
+        /^\/api\/files\/file1234\/content\?token=[\w-]+\.[\w-]+$/,
       );
-      expect(storage.getPresignedDownloadUrl).toHaveBeenCalledWith(
-        'files/file1234',
-        'file1234.bin',
-        FILE_DOWNLOAD_URL_TTL_SECONDS,
+      expect(url).not.toContain('X-Amz-');
+      expect(storage.stat).not.toHaveBeenCalled();
+    });
+
+    it('issues a token valid for its lifetime, bound to the file', async () => {
+      repository.findByPublicIdWithLink.mockResolvedValue(
+        buildFile('file1234', buildLink()),
       );
+
+      const token = tokenOf(await service.createDownloadUrl('file1234'));
+      const target = { scope: 'file', fileId: 'file1234' } as const;
+      const now = Date.now();
+
+      expect(verifyDownloadToken(token, SECRET, target, new Date(now))).toBe(
+        true,
+      );
+      expect(
+        verifyDownloadToken(
+          token,
+          SECRET,
+          target,
+          new Date(now + (FILE_DOWNLOAD_URL_TTL_SECONDS + 1) * 1000),
+        ),
+      ).toBe(false);
     });
 
     it.each(['uploading', 'verifying', 'rejected'] as const)(
@@ -282,7 +318,6 @@ describe('FilesAdminService', () => {
         await expect(
           service.createDownloadUrl('file1234'),
         ).rejects.toBeInstanceOf(FileNotReadyException);
-        expect(storage.getPresignedDownloadUrl).not.toHaveBeenCalled();
       },
     );
 
@@ -305,6 +340,112 @@ describe('FilesAdminService', () => {
       expect(repository.softDelete).not.toHaveBeenCalled();
       expect(repository.transition).not.toHaveBeenCalled();
       expect(deletion.erase).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('openContent', () => {
+    function validToken(
+      scope: 'file' | 'share' = 'file',
+      fileId = 'file1234',
+      expiresAt = Math.floor(Date.now() / 1000) + 60,
+    ): string {
+      return signDownloadToken(
+        {
+          scope,
+          fileId,
+          shareId: scope === 'share' ? 'share123' : undefined,
+          expiresAt,
+        },
+        SECRET,
+      );
+    }
+
+    beforeEach(() => {
+      repository.findByPublicIdWithLink.mockResolvedValue(
+        buildFile('file1234', buildLink(), { mime: 'application/pdf' }),
+      );
+      storage.stat.mockResolvedValue({
+        size: 100,
+        etag: '"e"',
+        lastModified: new Date('2026-11-01T00:00:00Z'),
+      });
+    });
+
+    it('describes the file and opens ranges on its S3 key', async () => {
+      const content = await service.openContent('file1234', validToken());
+
+      expect(content.descriptor).toEqual({
+        size: 100,
+        etag: '"e"',
+        lastModified: new Date('2026-11-01T00:00:00Z'),
+        mimeType: 'application/pdf',
+        filename: 'file1234.bin',
+      });
+      await content.openStream({ start: 0, end: 9 });
+      expect(storage.stat).toHaveBeenCalledWith('files/file1234');
+      expect(storage.openStream).toHaveBeenCalledWith('files/file1234', {
+        start: 0,
+        end: 9,
+      });
+    });
+
+    it('serves an unknown MIME as an octet-stream', async () => {
+      repository.findByPublicIdWithLink.mockResolvedValue(
+        buildFile('file1234', buildLink()),
+      );
+
+      const content = await service.openContent('file1234', validToken());
+
+      expect(content.descriptor.mimeType).toBe('application/octet-stream');
+    });
+
+    it.each([
+      ['missing', undefined],
+      ['forged', 'abc.def'],
+      ['expired', validToken('file', 'file1234', 1)],
+      ['issued for another file', validToken('file', 'other123')],
+      ['of share scope', validToken('share')],
+    ])('answers 403 before any read for a %s token', async (_label, token) => {
+      await expect(
+        service.openContent('file1234', token),
+      ).rejects.toBeInstanceOf(DownloadTokenInvalidException);
+      expect(repository.findByPublicIdWithLink).not.toHaveBeenCalled();
+      expect(storage.stat).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for an unknown or deleted file', async () => {
+      repository.findByPublicIdWithLink.mockResolvedValue(null);
+
+      await expect(
+        service.openContent('file1234', validToken()),
+      ).rejects.toBeInstanceOf(FileNotFoundException);
+    });
+
+    it('answers 409 for a file that is not ready', async () => {
+      repository.findByPublicIdWithLink.mockResolvedValue(
+        buildFile('file1234', buildLink(), { status: 'verifying' }),
+      );
+
+      await expect(
+        service.openContent('file1234', validToken()),
+      ).rejects.toBeInstanceOf(FileNotReadyException);
+      expect(storage.stat).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 when the object is absent from the storage', async () => {
+      storage.stat.mockRejectedValue(new StoredObjectNotFoundException());
+
+      await expect(
+        service.openContent('file1234', validToken()),
+      ).rejects.toBeInstanceOf(StoredObjectNotFoundException);
+    });
+
+    it('lets an unreachable storage through', async () => {
+      storage.stat.mockRejectedValue(new StorageUnavailableException());
+
+      await expect(
+        service.openContent('file1234', validToken()),
+      ).rejects.toBeInstanceOf(StorageUnavailableException);
     });
   });
 });

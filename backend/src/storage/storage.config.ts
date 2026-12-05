@@ -7,7 +7,6 @@ import {
 
 export interface StorageSettings {
   endpoint: string;
-  publicEndpoint: string;
   region: string;
   bucket: string;
   accessKeyId: string;
@@ -18,7 +17,6 @@ export function storageSettingsFrom(config: ConfigService): StorageSettings {
   const endpoint = config.get<string>('S3_ENDPOINT')!;
   return {
     endpoint,
-    publicEndpoint: config.get<string>('S3_PUBLIC_ENDPOINT') || endpoint,
     region: config.get<string>('S3_REGION') || S3_DEFAULT_REGION,
     bucket: config.get<string>('S3_BUCKET')!,
     accessKeyId: config.get<string>('S3_ACCESS_KEY')!,
@@ -26,12 +24,9 @@ export function storageSettingsFrom(config: ConfigService): StorageSettings {
   };
 }
 
-export function s3ClientFor(
-  settings: StorageSettings,
-  endpoint: string,
-): S3Client {
+export function s3ClientFor(settings: StorageSettings): S3Client {
   return new S3Client({
-    endpoint,
+    endpoint: settings.endpoint,
     region: settings.region,
     forcePathStyle: true,
     requestChecksumCalculation: S3_CHECKSUM_MODE,

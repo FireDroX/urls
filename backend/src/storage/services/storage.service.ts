@@ -11,13 +11,19 @@ export interface UploadedPart {
   etag: string;
 }
 
+export interface StoredObjectStat {
+  size: number;
+  etag: string;
+  lastModified: Date;
+}
+
+export interface ObjectByteRange {
+  start: number;
+  end: number;
+}
+
 export interface StorageService {
   getUsage(): Promise<StorageUsage>;
-  getPresignedDownloadUrl(
-    key: string,
-    filename: string,
-    expiresInSeconds: number,
-  ): Promise<string>;
   createMultipartUpload(key: string): Promise<string>;
   uploadPart(
     key: string,
@@ -35,5 +41,7 @@ export interface StorageService {
   abortMultipartUpload(key: string, uploadId: string): Promise<void>;
   getObjectSize(key: string): Promise<number>;
   openObjectStream(key: string): Promise<Readable>;
+  stat(key: string): Promise<StoredObjectStat>;
+  openStream(key: string, range?: ObjectByteRange): Promise<Readable>;
   deleteObject(key: string): Promise<void>;
 }
