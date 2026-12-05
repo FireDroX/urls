@@ -18,6 +18,8 @@ const STATUS_BY_EXCEPTION: Record<string, number> = {
 
 @Catch()
 export class FileContentExceptionFilter implements ExceptionFilter {
+  protected readonly statusByException = STATUS_BY_EXCEPTION;
+
   catch(exception: Error, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     if (response.headersSent) {
@@ -32,7 +34,7 @@ export class FileContentExceptionFilter implements ExceptionFilter {
       );
       return;
     }
-    const status = STATUS_BY_EXCEPTION[exception.name];
+    const status = this.statusByException[exception.name];
     if (status === undefined) {
       HttpExceptionFilter.respond(exception, response);
       return;

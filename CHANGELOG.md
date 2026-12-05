@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-05
+
+- Sécurité : le téléchargement public d'un partage passe désormais par le site (lien signé valable 60 secondes) : plus aucune adresse du stockage n'arrive au navigateur ; le compteur de téléchargements, les limites et l'expiration se comportent comme avant, et la page de téléchargement ne change pas.
+
 ## 0.3.0 — 2026-12-05
 
 - Sécurité : le téléchargement d'un fichier depuis l'administration passe désormais par le site (lien signé valable 60 secondes) au lieu d'un lien direct vers le stockage ; le téléchargement reste reprenable et se comporte comme avant.

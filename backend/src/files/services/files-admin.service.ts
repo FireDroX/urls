@@ -1,4 +1,3 @@
-import type { Readable } from 'node:stream';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -9,23 +8,22 @@ import { DownloadTokenInvalidException } from '../../common/exceptions/files/dow
 import { FileInUseException } from '../../common/exceptions/files/file-in-use.exception.js';
 import { FileNotFoundException } from '../../common/exceptions/files/file-not-found.exception.js';
 import { FileNotReadyException } from '../../common/exceptions/files/file-not-ready.exception.js';
-import type { StoredFileDescriptor } from '../../common/http/stored-file.response.js';
 import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { isLinkUsedUp } from '../../common/link-expiry.js';
 import { parseDto } from '../../common/parse-dto.js';
 import { isWellFormedLinkId } from '../../common/public-id.js';
 import {
   FILE_DOWNLOAD_URL_TTL_SECONDS,
-  FILE_UNKNOWN_MIME,
   FILES_STORAGE_QUOTA_BYTES,
 } from '../../common/variables.global.js';
-import type {
-  ObjectByteRange,
-  StorageService,
-} from '../../storage/services/storage.service.js';
+import type { StorageService } from '../../storage/services/storage.service.js';
 import { listFilesQuerySchema } from '../dto/in/list-files-query.dto.js';
 import type { StoredFile } from '../entities/stored-file.entity.js';
 import { isFileInUse } from '../file-usage.js';
+import {
+  openStoredFileContent,
+  type FileContent,
+} from '../stored-file-content.js';
 import type { StoredFileRepository } from '../persistence/stored-file.repository.js';
 import { FileDeletionService } from './file-deletion.service.js';
 
@@ -33,11 +31,6 @@ export interface FileEntry {
   file: StoredFile;
   inUse: boolean;
   expired: boolean;
-}
-
-export interface FileContent {
-  descriptor: StoredFileDescriptor;
-  openStream: (range?: ObjectByteRange) => Promise<Readable>;
 }
 
 export interface FilesOverview {
@@ -135,17 +128,7 @@ export class FilesAdminService {
     if (file.status !== 'ready') {
       throw new FileNotReadyException();
     }
-    const { size, etag, lastModified } = await this.storage.stat(file.s3Key);
-    return {
-      descriptor: {
-        size,
-        etag,
-        lastModified,
-        mimeType: file.mime ?? FILE_UNKNOWN_MIME,
-        filename: file.name,
-      },
-      openStream: (range) => this.storage.openStream(file.s3Key, range),
-    };
+    return openStoredFileContent(this.storage, file);
   }
 
   private async find(publicId: string): Promise<StoredFile> {
