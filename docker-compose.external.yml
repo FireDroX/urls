@@ -1,5 +1,6 @@
-# Prod: the database (MariaDB/MySQL) and the S3 (RustFS, exposed on
-# cdn.addrien.fr) already run on the server, shared with NestWiki. Only
+# Prod: the database (MariaDB/MySQL) and the S3 storage already run on
+# the server, shared with NestWiki; the backend reaches them over their
+# internal networks, no public S3 host is used. Only
 # backend + frontend are started here, from images built by the CI
 # (never rebuilt on the server).
 #

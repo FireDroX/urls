@@ -299,12 +299,12 @@ describe('Files page', () => {
 
   it('downloads a ready file', async () => {
     const user = userEvent.setup()
-    vi.mocked(createFileDownloadUrl).mockResolvedValue('https://cdn.example/f1')
+    vi.mocked(createFileDownloadUrl).mockResolvedValue('/api/files/f1/content?token=abc')
     renderAt('/files')
 
     await user.click(await screen.findByRole('button', { name: 'Télécharger photo.jpg' }))
 
-    await waitFor(() => expect(startDownload).toHaveBeenCalledWith('https://cdn.example/f1'))
+    await waitFor(() => expect(startDownload).toHaveBeenCalledWith('/api/files/f1/content?token=abc'))
     expect(createFileDownloadUrl).toHaveBeenCalledWith('f1')
   })
 

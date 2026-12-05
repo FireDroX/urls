@@ -118,6 +118,8 @@ describe('FileUploadsService', () => {
       completeMultipartUpload: vi.fn().mockResolvedValue(undefined),
       abortMultipartUpload: vi.fn().mockResolvedValue(undefined),
       getObjectSize: vi.fn(),
+      stat: vi.fn(),
+      openStream: vi.fn(),
       openObjectStream: vi.fn(),
       deleteObject: vi.fn(),
     };

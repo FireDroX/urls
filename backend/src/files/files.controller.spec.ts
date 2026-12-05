@@ -85,6 +85,7 @@ describe('FilesController content route', () => {
     await controller.content('file1234', tokenFor('file1234'), request(), res);
 
     expect(status).toHaveBeenCalledWith(200);
+    expect(set).toHaveBeenCalled();
     expect(JSON.stringify(set.mock.calls)).not.toContain('X-Amz-');
     expect(storage.openStream).toHaveBeenCalledWith(
       'files/file1234',
