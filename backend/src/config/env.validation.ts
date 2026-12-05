@@ -81,14 +81,10 @@ function distinctDownloadTokenSecret(config: RawEnvironment): string[] {
     .map((key) => `DOWNLOAD_TOKEN_SECRET: must differ from ${key}`);
 }
 
-function httpUrlProblems(
-  config: RawEnvironment,
-  key: string,
-  isRequired: boolean,
-): string[] {
+function httpUrlProblems(config: RawEnvironment, key: string): string[] {
   const value = readValue(config, key);
   if (value === undefined) {
-    return isRequired ? [`${key}: is required`] : [];
+    return [`${key}: is required`];
   }
   const protocol = URL.parse(value.trim())?.protocol;
   return protocol === 'http:' || protocol === 'https:'
@@ -113,7 +109,7 @@ export function validateEnvironment(config: RawEnvironment): RawEnvironment {
     return config;
   }
   const problems = [
-    ...httpUrlProblems(config, 'PUBLIC_URL', true),
+    ...httpUrlProblems(config, 'PUBLIC_URL'),
     ...requiredSecret(config, 'JWT_ACCESS_SECRET', MIN_JWT_SECRET_LENGTH),
     ...requiredSecret(config, 'JWT_REFRESH_SECRET', MIN_JWT_SECRET_LENGTH),
     ...distinctJwtSecrets(config),
@@ -128,8 +124,7 @@ export function validateEnvironment(config: RawEnvironment): RawEnvironment {
     ...required(config, 'DB_USERNAME'),
     ...required(config, 'DB_DATABASE'),
     ...requiredSecret(config, 'DB_PASSWORD'),
-    ...httpUrlProblems(config, 'S3_ENDPOINT', true),
-    ...httpUrlProblems(config, 'S3_PUBLIC_ENDPOINT', false),
+    ...httpUrlProblems(config, 'S3_ENDPOINT'),
     ...required(config, 'S3_ACCESS_KEY'),
     ...required(config, 'S3_BUCKET'),
     ...requiredSecret(config, 'S3_SECRET_KEY', MIN_STORAGE_SECRET_LENGTH),

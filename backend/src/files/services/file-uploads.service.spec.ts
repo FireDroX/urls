@@ -112,7 +112,6 @@ describe('FileUploadsService', () => {
     };
     storage = {
       getUsage: vi.fn(),
-      getPresignedDownloadUrl: vi.fn(),
       createMultipartUpload: vi.fn().mockResolvedValue('upload-1'),
       uploadPart: vi.fn().mockResolvedValue(undefined),
       listParts: vi.fn().mockResolvedValue([]),

@@ -19,14 +19,7 @@ import { StorageController } from './storage.controller.js';
     {
       provide: 'S3InternalClient',
       inject: ['StorageSettings'],
-      useFactory: (settings: StorageSettings) =>
-        s3ClientFor(settings, settings.endpoint),
-    },
-    {
-      provide: 'S3PresignClient',
-      inject: ['StorageSettings'],
-      useFactory: (settings: StorageSettings) =>
-        s3ClientFor(settings, settings.publicEndpoint),
+      useFactory: (settings: StorageSettings) => s3ClientFor(settings),
     },
     { provide: 'StorageService', useClass: S3StorageService },
   ],

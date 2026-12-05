@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 — 2026-12-05
+
+- Sécurité : le backend n'a plus besoin d'un accès public au stockage : les fichiers ne sont servis que par le site, et le stockage peut rester joignable seulement par le réseau interne.
+- ⚠️ Mise en production, dans cet ordre : 1) déployer cette version ; 2) tester un téléchargement public (page `/d/`) et un téléchargement depuis l'administration ; 3) retirer `S3_PUBLIC_ENDPOINT` du `backend/.env` de prod, vérifier que `DOWNLOAD_TOKEN_SECRET` y est et que `S3_ENDPOINT` vise le stockage par le réseau interne et non cdn.addrien.fr ; 4) seulement ensuite supprimer cdn.addrien.fr (DNS, règle ingress cloudflared, application Access).
+- Dépendances : retrait de `@aws-sdk/s3-request-presigner`.
+
 ## 0.3.1 — 2026-12-05
 
 - Sécurité : le téléchargement public d'un partage passe désormais par le site (lien signé valable 60 secondes) : plus aucune adresse du stockage n'arrive au navigateur ; le compteur de téléchargements, les limites et l'expiration se comportent comme avant, et la page de téléchargement ne change pas.

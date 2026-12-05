@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "url.addrien.fr API: NestJS + TypeORM (MySQL) with S3 object storage.",
   "author": "FireDroX <contact@addrien.fr>",
   "private": true,
@@ -24,7 +24,6 @@
   "dependencies": {
     "@aws-crypto/sha256-js": "^5.2.0",
     "@aws-sdk/client-s3": "^3.1179.0",
-    "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",

@@ -72,7 +72,6 @@ describe('FilesAdminService', () => {
   };
   let storage: {
     getUsage: ReturnType<typeof vi.fn>;
-    getPresignedDownloadUrl: ReturnType<typeof vi.fn>;
     stat: ReturnType<typeof vi.fn>;
     openStream: ReturnType<typeof vi.fn>;
   };
@@ -89,7 +88,6 @@ describe('FilesAdminService', () => {
     };
     storage = {
       getUsage: vi.fn().mockResolvedValue({ usedBytes: 5, quotaBytes: 10 }),
-      getPresignedDownloadUrl: vi.fn().mockResolvedValue('https://signed'),
       stat: vi.fn(),
       openStream: vi.fn(),
     };
@@ -285,7 +283,6 @@ describe('FilesAdminService', () => {
         /^\/api\/files\/file1234\/content\?token=[\w-]+\.[\w-]+$/,
       );
       expect(url).not.toContain('X-Amz-');
-      expect(storage.getPresignedDownloadUrl).not.toHaveBeenCalled();
       expect(storage.stat).not.toHaveBeenCalled();
     });
 

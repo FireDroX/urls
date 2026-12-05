@@ -32,8 +32,9 @@ function response() {
     },
   }) as Writable & Record<string, unknown>;
   status.mockReturnValue(res);
-  Object.assign(res, { removeHeader: vi.fn(), set: vi.fn(() => res), status });
-  return { res: res as unknown as Response, status };
+  const set = vi.fn(() => res);
+  Object.assign(res, { removeHeader: vi.fn(), set, status });
+  return { res: res as unknown as Response, status, set };
 }
 
 describe('FilesController content route', () => {
@@ -79,11 +80,12 @@ describe('FilesController content route', () => {
   });
 
   it('streams the file for a valid token', async () => {
-    const { res, status } = response();
+    const { res, status, set } = response();
 
     await controller.content('file1234', tokenFor('file1234'), request(), res);
 
     expect(status).toHaveBeenCalledWith(200);
+    expect(JSON.stringify(set.mock.calls)).not.toContain('X-Amz-');
     expect(storage.openStream).toHaveBeenCalledWith(
       'files/file1234',
       undefined,

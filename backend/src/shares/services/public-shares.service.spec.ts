@@ -109,7 +109,6 @@ describe('PublicSharesService', () => {
   let storage: {
     stat: ReturnType<typeof vi.fn>;
     openStream: ReturnType<typeof vi.fn>;
-    getPresignedDownloadUrl: ReturnType<typeof vi.fn>;
   };
   let service: PublicSharesService;
 
@@ -134,7 +133,6 @@ describe('PublicSharesService', () => {
         lastModified: new Date('2026-01-01T00:00:00Z'),
       }),
       openStream: vi.fn(),
-      getPresignedDownloadUrl: vi.fn(),
     };
     service = new PublicSharesService(
       repository as unknown as ShareRepository,

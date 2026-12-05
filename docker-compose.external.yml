@@ -16,9 +16,9 @@
 # Only the frontend port is published, on BIND_ADDRESS (127.0.0.1): the
 # Cloudflare Tunnel on the host serves it as url.addrien.fr.
 #
-# backend/.env must point DB_HOST / S3_ENDPOINT at the real container
-# names on those networks, S3_PUBLIC_ENDPOINT at https://cdn.addrien.fr
-# and CLIENT_IP_HEADER at cf-connecting-ip.
+# backend/.env must point DB_HOST at the database container and
+# S3_ENDPOINT at the storage container on STORAGE_NETWORK (internal names,
+# not a public host), and CLIENT_IP_HEADER at cf-connecting-ip.
 services:
   backend:
     image: ghcr.io/firedrox/urls-backend:${URLS_TAG:-latest}
