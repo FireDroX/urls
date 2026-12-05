@@ -1,6 +1,7 @@
 import { InvalidEnvironmentException } from '../common/exceptions/config/invalid-environment.exception.js';
 import {
   KNOWN_DEFAULT_SECRETS,
+  MIN_DOWNLOAD_TOKEN_SECRET_LENGTH,
   MIN_IP_HASH_SECRET_LENGTH,
   MIN_JWT_SECRET_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -70,6 +71,16 @@ function distinctJwtSecrets(config: RawEnvironment): string[] {
   return [];
 }
 
+function distinctDownloadTokenSecret(config: RawEnvironment): string[] {
+  const secret = readValue(config, 'DOWNLOAD_TOKEN_SECRET');
+  if (secret === undefined) {
+    return [];
+  }
+  return ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'IP_HASH_SECRET']
+    .filter((key) => readValue(config, key) === secret)
+    .map((key) => `DOWNLOAD_TOKEN_SECRET: must differ from ${key}`);
+}
+
 function httpUrlProblems(
   config: RawEnvironment,
   key: string,
@@ -107,6 +118,12 @@ export function validateEnvironment(config: RawEnvironment): RawEnvironment {
     ...requiredSecret(config, 'JWT_REFRESH_SECRET', MIN_JWT_SECRET_LENGTH),
     ...distinctJwtSecrets(config),
     ...requiredSecret(config, 'IP_HASH_SECRET', MIN_IP_HASH_SECRET_LENGTH),
+    ...requiredSecret(
+      config,
+      'DOWNLOAD_TOKEN_SECRET',
+      MIN_DOWNLOAD_TOKEN_SECRET_LENGTH,
+    ),
+    ...distinctDownloadTokenSecret(config),
     ...required(config, 'DB_HOST'),
     ...required(config, 'DB_USERNAME'),
     ...required(config, 'DB_DATABASE'),

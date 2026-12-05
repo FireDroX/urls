@@ -59,6 +59,9 @@ importers:
       '@smithy/signature-v4':
         specifier: ^5.7.5
         version: 5.7.5
+      content-disposition:
+        specifier: ^3.1.0
+        version: 3.1.0
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -2960,6 +2963,10 @@ packages:
   content-disposition@2.0.1:
     resolution: {integrity: sha512-e+H0ZXHSWYrENhQzw1LPuP4oF5MzVKmDU6d3hxlvaPEYLLg62MxtQNPRx4SYSuYJSBUgnQIG4HIN2tEtNv7Dog==}
     engines: {node: '>=18'}
+
+  content-disposition@3.1.0:
+    resolution: {integrity: sha512-6lwVDK9bsenmMu7hxcLuUiu+FzFBDAdfQR1LKbE+SCo7/Qfpm2NG8X9f8AJgumfoVID/4r1stSxcmCeiT7pfkQ==}
+    engines: {node: '>=22'}
 
   content-type@2.1.0:
     resolution: {integrity: sha512-mj7UPXE0jaqaOsukNZRUEfEi2AcL7C/vwmwcHV0O97eO1E1pxBZuyjlZrx5seTaNBg1U6+o35wpa35Qfcc+7ag==}
@@ -7703,6 +7710,8 @@ snapshots:
       semver: 7.8.6
 
   content-disposition@2.0.1: {}
+
+  content-disposition@3.1.0: {}
 
   content-type@2.1.0: {}
 

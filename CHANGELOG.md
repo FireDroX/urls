@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05
+
+- Sécurité : le téléchargement d'un fichier depuis l'administration passe désormais par le site (lien signé valable 60 secondes) au lieu d'un lien direct vers le stockage ; le téléchargement reste reprenable et se comporte comme avant.
+- ⚠️ Ajouter `DOWNLOAD_TOKEN_SECRET` au `backend/.env` avant de déployer (`openssl rand -hex 32`, différent des autres secrets) : le backend refuse de démarrer sans lui.
+
 ## 0.2.16 — 2026-12-02
 
 - Sécurité : minimatch 11.0.9 (GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75) et cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m) dans les outils de développement.

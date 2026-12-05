@@ -6,6 +6,7 @@ export const PASSWORD_COMPLEXITY_REGEX =
   /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/;
 export const MIN_JWT_SECRET_LENGTH = 32;
 export const MIN_IP_HASH_SECRET_LENGTH = 32;
+export const MIN_DOWNLOAD_TOKEN_SECRET_LENGTH = 32;
 export const KNOWN_DEFAULT_SECRETS: readonly string[] = [
   'changeme',
   'change-me',
@@ -120,6 +121,43 @@ export const SHARE_DOWNLOAD_THROTTLE_TTL_MS = 60_000;
 export const SHARE_DOWNLOAD_THROTTLE_LIMIT = 10;
 export const SHARE_DOWNLOAD_URL_TTL_SECONDS = 60;
 export const FILE_DOWNLOAD_URL_TTL_SECONDS = 60;
+export const DOWNLOAD_TOKEN_SCOPES = ['file', 'share'] as const;
+export const DOWNLOAD_TOKEN_MAX_LENGTH = 512;
+export const STORED_FILE_CONTENT_SECURITY_POLICY =
+  "default-src 'none'; frame-ancestors 'none'; sandbox";
+export const STORED_FILE_CACHE_CONTROL = 'private, no-store';
+export const STORED_FILE_ALLOWED_MIME_TYPES: readonly string[] = [
+  'application/pdf',
+  'application/zip',
+  'application/gzip',
+  'application/x-tar',
+  'application/x-7z-compressed',
+  'application/vnd.rar',
+  'application/json',
+  'text/plain',
+  'text/csv',
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/wav',
+  'audio/flac',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.oasis.opendocument.text',
+  'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.oasis.opendocument.presentation',
+];
 export const FILE_STATUSES = [
   'uploading',
   'verifying',

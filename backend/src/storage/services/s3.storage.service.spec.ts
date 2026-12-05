@@ -1,14 +1,18 @@
 import { Readable } from 'node:stream';
 import type {
   DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
   ListPartsCommand,
   S3Client,
   UploadPartCommand,
 } from '@aws-sdk/client-s3';
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PartTooLargeException } from '../../common/exceptions/files/part-too-large.exception.js';
 import { StorageQuotaExceededException } from '../../common/exceptions/storage/storage-quota-exceeded.exception.js';
 import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
+import { StoredObjectNotFoundException } from '../../common/exceptions/storage/stored-object-not-found.exception.js';
 import { UploadNotFoundException } from '../../common/exceptions/storage/upload-not-found.exception.js';
 import { s3ClientFor, type StorageSettings } from '../storage.config.js';
 import { S3StorageService } from './s3.storage.service.js';
@@ -33,6 +37,7 @@ function service(): S3StorageService {
 describe('S3StorageService', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('signs download URLs with the public host and forces an attachment', async () => {
@@ -170,6 +175,80 @@ describe('S3StorageService', () => {
       await expect(storage.deleteObject('files/k')).rejects.toBeInstanceOf(
         StorageUnavailableException,
       );
+    });
+
+    it('reads size, ETag and date of an object with HeadObject', async () => {
+      const lastModified = new Date('2026-12-01T00:00:00Z');
+      send.mockResolvedValue({
+        ContentLength: 42,
+        ETag: '"abc"',
+        LastModified: lastModified,
+      });
+
+      await expect(storage.stat('files/k')).resolves.toEqual({
+        size: 42,
+        etag: '"abc"',
+        lastModified,
+      });
+      expect((send.mock.calls[0][0] as HeadObjectCommand).input).toEqual({
+        Bucket: 'urls',
+        Key: 'files/k',
+      });
+    });
+
+    it('opens the whole object without a Range header', async () => {
+      const body = Readable.from(['x']);
+      send.mockResolvedValue({ Body: body });
+
+      await expect(storage.openStream('files/k')).resolves.toBe(body);
+      expect(
+        (send.mock.calls[0][0] as GetObjectCommand).input.Range,
+      ).toBeUndefined();
+    });
+
+    it('asks S3 for the requested byte range', async () => {
+      send.mockResolvedValue({ Body: Readable.from(['x']) });
+
+      await storage.openStream('files/k', { start: 10, end: 19 });
+
+      expect((send.mock.calls[0][0] as GetObjectCommand).input).toEqual({
+        Bucket: 'urls',
+        Key: 'files/k',
+        Range: 'bytes=10-19',
+      });
+    });
+
+    it.each(['NoSuchKey', 'NotFound'])(
+      'turns %s on stat and openStream into StoredObjectNotFoundException',
+      async (name) => {
+        send.mockRejectedValue(s3Error(name, 'missing'));
+
+        await expect(storage.stat('files/k')).rejects.toBeInstanceOf(
+          StoredObjectNotFoundException,
+        );
+        await expect(storage.openStream('files/k')).rejects.toBeInstanceOf(
+          StoredObjectNotFoundException,
+        );
+      },
+    );
+
+    it('turns other failures on stat and openStream into StorageUnavailableException without logging the key, bucket or host', async () => {
+      const logged: string[] = [];
+      vi.spyOn(Logger.prototype, 'error').mockImplementation((...args) => {
+        logged.push(JSON.stringify(args));
+      });
+      send.mockRejectedValue(
+        new Error('connect ECONNREFUSED rustfs:9000 urls files/secret-key'),
+      );
+
+      await expect(storage.stat('files/secret-key')).rejects.toBeInstanceOf(
+        StorageUnavailableException,
+      );
+      await expect(
+        storage.openStream('files/secret-key'),
+      ).rejects.toBeInstanceOf(StorageUnavailableException);
+      expect(logged.length).toBe(2);
+      expect(logged.join()).not.toMatch(/secret-key|rustfs|ECONNREFUSED/);
     });
 
     it('lists every part across pages', async () => {

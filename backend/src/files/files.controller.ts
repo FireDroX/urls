@@ -4,14 +4,20 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Param,
   Post,
   Query,
+  Req,
+  Res,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import {
+  ApiBadGatewayResponse,
   ApiBadRequestResponse,
+  ApiForbiddenResponse,
   ApiConflictResponse,
   ApiCookieAuth,
   ApiNoContentResponse,
@@ -29,6 +35,8 @@ import type {
   FileDownloadResponseDto,
   FilesListResponseDto,
 } from './dto/out/file-response.dto.js';
+import { sendStoredFile } from '../common/http/send-stored-file.js';
+import { FileContentExceptionFilter } from './filter/file-content.exception.filter.js';
 import { FilesExceptionFilter } from './filter/files.exception.filter.js';
 import { FilesMapper } from './mapper/files.mapper.js';
 import { FilesAdminService } from './services/files-admin.service.js';
@@ -39,6 +47,8 @@ import { FilesAdminService } from './services/files-admin.service.js';
 @UseGuards(JwtAuthGuard)
 @UseFilters(FilesExceptionFilter)
 export class FilesController {
+  private readonly logger = new Logger(FilesController.name);
+
   constructor(private readonly filesAdmin: FilesAdminService) {}
 
   @Get()
@@ -80,7 +90,9 @@ export class FilesController {
 
   @Post(':id/download')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'URL présignée courte de téléchargement (admin)' })
+  @ApiOperation({
+    summary: 'URL courte de téléchargement signée par un jeton (admin)',
+  })
   @ApiNotFoundResponse({
     description: 'Fichier inconnu ou supprimé.',
     type: ErrorResponseDto,
@@ -95,5 +107,41 @@ export class FilesController {
     return FilesMapper.toDownloadResponse(
       await this.filesAdmin.createDownloadUrl(id),
     );
+  }
+
+  @Get(':id/content')
+  @UseFilters(FileContentExceptionFilter)
+  @ApiOperation({
+    summary: 'Contenu d’un fichier, avec le jeton de POST /files/:id/download',
+  })
+  @ApiForbiddenResponse({
+    description: 'Jeton absent, falsifié, expiré ou d’un autre fichier.',
+    type: ErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'Fichier inconnu, supprimé ou absent du stockage.',
+    type: ErrorResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'Le fichier n’est pas prêt.',
+    type: ErrorResponseDto,
+  })
+  @ApiBadGatewayResponse({
+    description: 'Stockage injoignable.',
+    type: ErrorResponseDto,
+  })
+  async content(
+    @Param('id') id: string,
+    @Query('token') token: unknown,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const content = await this.filesAdmin.openContent(id, token);
+    await sendStoredFile(req, res, {
+      file: content.descriptor,
+      openStream: content.openStream,
+      logStreamFailure: (reason) =>
+        this.logger.warn(`File content stream failed: ${reason}`),
+    });
   }
 }
