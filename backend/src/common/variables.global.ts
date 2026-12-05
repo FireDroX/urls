@@ -124,7 +124,7 @@ export const FILE_DOWNLOAD_URL_TTL_SECONDS = 60;
 export const DOWNLOAD_TOKEN_SCOPES = ['file', 'share'] as const;
 export const DOWNLOAD_TOKEN_MAX_LENGTH = 512;
 export const STORED_FILE_CONTENT_SECURITY_POLICY =
-  "default-src 'none'; sandbox";
+  "default-src 'none'; frame-ancestors 'none'; sandbox";
 export const STORED_FILE_CACHE_CONTROL = 'private, no-store';
 export const STORED_FILE_ALLOWED_MIME_TYPES: readonly string[] = [
   'application/pdf',

@@ -30,7 +30,6 @@ export async function sendStoredFile(
     plan.status === 304 || plan.status === 416 || req.method === 'HEAD';
   const source = headOnly ? null : await options.openStream(plan.range);
 
-  res.removeHeader('X-Frame-Options');
   res.status(plan.status).set(plan.headers);
 
   if (!source) {

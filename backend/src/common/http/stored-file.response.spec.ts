@@ -179,7 +179,8 @@ describe('planStoredFileResponse', () => {
   ])('carries the security headers on every status %j', (headers) => {
     expect(plan(headers).headers).toMatchObject({
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Content-Security-Policy':
+        "default-src 'none'; frame-ancestors 'none'; sandbox",
       'Cache-Control': 'private, no-store',
     });
   });

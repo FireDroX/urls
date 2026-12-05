@@ -57,7 +57,7 @@ describe('sendStoredFile', () => {
 
     expect(openStream).toHaveBeenCalledWith(undefined);
     expect(status).toHaveBeenCalledWith(200);
-    expect(removeHeader).toHaveBeenCalledWith('X-Frame-Options');
+    expect(removeHeader).not.toHaveBeenCalled();
     expect(chunks.join('')).toBe('hello');
   });
 
