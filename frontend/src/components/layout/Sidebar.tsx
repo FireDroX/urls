@@ -133,9 +133,9 @@ function OrganizationSections() {
 
   if (options.status === 'ready') lastReady.current = options
   const visible = options.status === 'error' ? null : lastReady.current
-  if (!visible) return null
+  if (!visible || (visible.folders.length === 0 && visible.tags.length === 0)) return null
   return (
-    <>
+    <div data-slot="sidebar-organization" className="-mx-1 flex min-h-0 shrink flex-col gap-1 overflow-y-auto px-1 pb-1">
       {visible.folders.length > 0 && (
         <>
           <div className={SECTION_HEADING_CLASS}>{t('layout.folders')}</div>
@@ -159,7 +159,7 @@ function OrganizationSections() {
           </div>
         </>
       )}
-    </>
+    </div>
   )
 }
 
@@ -173,34 +173,36 @@ export function Sidebar() {
   return (
     <nav
       aria-label={t('layout.navigation')}
-      className="flex w-full flex-col gap-1 border-b border-sidebar-border bg-sidebar p-3 md:w-[260px] md:shrink-0 md:border-r md:border-b-0"
+      className="flex w-full flex-col gap-1 border-b border-sidebar-border bg-sidebar p-3 md:min-h-0 md:w-[260px] md:shrink-0 md:overflow-hidden md:border-r md:border-b-0"
     >
-      <CreateMenu />
-      {NAV_ITEMS.map(({ to, labelKey, icon, end, hint }) => (
+      <div className="flex shrink-0 flex-col gap-1">
+        <CreateMenu />
+        {NAV_ITEMS.map(({ to, labelKey, icon, end, hint }) => (
+          <NavEntry
+            key={to}
+            to={to}
+            icon={icon}
+            label={t(labelKey)}
+            hint={hint}
+            active={isActive(to, end) && !(to === BROKEN_PATH && brokenActive)}
+          />
+        ))}
         <NavEntry
-          key={to}
-          to={to}
-          icon={icon}
-          label={t(labelKey)}
-          hint={hint}
-          active={isActive(to, end) && !(to === BROKEN_PATH && brokenActive)}
-        />
-      ))}
-      <NavEntry
-        to={`${BROKEN_PATH}?health=broken`}
-        icon={FileWarning}
-        label={t('layout.brokenLinks')}
-        active={brokenActive}
-      >
-        {brokenCount !== null && brokenCount > 0 && <BrokenCount count={brokenCount} />}
-      </NavEntry>
+          to={`${BROKEN_PATH}?health=broken`}
+          icon={FileWarning}
+          label={t('layout.brokenLinks')}
+          active={brokenActive}
+        >
+          {brokenCount !== null && brokenCount > 0 && <BrokenCount count={brokenCount} />}
+        </NavEntry>
+      </div>
       <OrganizationSections />
-      <div className="mt-4 flex flex-col gap-1">
+      <div data-slot="sidebar-footer" className="mt-4 flex shrink-0 flex-col gap-1">
         {FOOTER_ITEMS.map(({ to, labelKey, icon, end }) => (
           <NavEntry key={to} to={to} icon={icon} label={t(labelKey)} active={isActive(to, end)} />
         ))}
       </div>
-      <div className="mt-auto hidden pt-4 md:block">
+      <div className="mt-auto hidden shrink-0 pt-4 md:block">
         <StorageMeter />
       </div>
     </nav>

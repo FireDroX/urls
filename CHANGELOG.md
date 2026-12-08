@@ -3,6 +3,7 @@
 ## 0.3.3 — 2026-12-08
 
 - Les fenêtres de création et de modification (redirection, partage, dépôt, partage depuis un dépôt) ne dépassent plus de l'écran : sur un écran peu haut, leurs champs défilent et les boutons restent visibles.
+- La barre de gauche reste en place quand la page défile et ne dépasse plus de l'écran : avec beaucoup de tags ou de dossiers, seule leur liste défile, et Fichiers, Organisation et Réglages restent visibles en bas.
 
 ## 0.3.2 — 2026-12-05
 
