@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { createShare, updateShare, type Share, type ShareDetail } from '#api/shares'
+import { DialogFormBody } from '#components/DialogFormBody'
 import { FormError } from '#components/FormError'
 import { Button } from '#components/ui/button'
 import {
@@ -14,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#components/ui/dialog'
-import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from '#components/ui/field'
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from '#components/ui/field'
 import { Input } from '#components/ui/input'
 import { Switch } from '#components/ui/switch'
 import { useLinkOrganizationOptions } from '#hooks/useLinkOrganizationOptions'
@@ -84,8 +85,8 @@ function ShareForm<Saved extends Share>({ share, onSaved }: ShareFormProps<Saved
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <FieldGroup>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col gap-5">
+      <DialogFormBody>
         <Controller
           control={control}
           name="slug"
@@ -172,17 +173,17 @@ function ShareForm<Saved extends Share>({ share, onSaved }: ShareFormProps<Saved
           />
         )}
         <FormError message={submitError} />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isSubmitting}>
-            {share ? t('links.form.save') : t('links.form.create')}
+      </DialogFormBody>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            {t('common.cancel')}
           </Button>
-        </DialogFooter>
-      </FieldGroup>
+        </DialogClose>
+        <Button type="submit" disabled={isSubmitting}>
+          {share ? t('links.form.save') : t('links.form.create')}
+        </Button>
+      </DialogFooter>
     </form>
   )
 }

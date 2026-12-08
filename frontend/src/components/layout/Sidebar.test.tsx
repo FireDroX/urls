@@ -143,6 +143,35 @@ describe('Sidebar', () => {
     expect(screen.getByText('Tags')).toBeInTheDocument()
   })
 
+  it('scrolls only the folders and tags, keeping the footer entries outside', async () => {
+    vi.mocked(listTags).mockResolvedValue(
+      Array.from({ length: 40 }, (_, index) => ({
+        id: `t${index}`,
+        name: `tag-${index}`,
+        color: '#fdba74',
+        linkCount: 0,
+        createdAt: '',
+        updatedAt: '',
+      })),
+    )
+    renderAt('/')
+
+    const tag = await screen.findByRole('link', { name: 'tag-39' })
+    const scrollArea = tag.closest('[data-slot="sidebar-organization"]')
+
+    expect(scrollArea).toHaveClass('overflow-y-auto', 'min-h-0')
+    expect(scrollArea).not.toContainElement(screen.getByRole('link', { name: 'Réglages' }))
+    expect(scrollArea).not.toContainElement(screen.getByRole('link', { name: 'Tous les liens' }))
+    expect(screen.getByRole('navigation')).toHaveClass('md:overflow-hidden')
+  })
+
+  it('renders no scroll area when there is no folder nor tag', async () => {
+    renderAt('/')
+
+    await waitFor(() => expect(listTags).toHaveBeenCalled())
+    expect(document.querySelector('[data-slot="sidebar-organization"]')).toBeNull()
+  })
+
   it('hides the folder and tag sections when they cannot be read', async () => {
     vi.mocked(listTags).mockRejectedValue(new Error('offline'))
     renderAt('/')

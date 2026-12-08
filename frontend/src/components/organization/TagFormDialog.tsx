@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { createTag, updateTag, type Tag } from '#api/tags'
+import { DialogFormBody } from '#components/DialogFormBody'
 import { FormError } from '#components/FormError'
 import { Button } from '#components/ui/button'
 import {
@@ -14,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '#components/ui/field'
+import { Field, FieldError, FieldLabel } from '#components/ui/field'
 import { Input } from '#components/ui/input'
 import { extractErrorMessage } from '#lib/api-errors'
 import { tagErrorMessages } from '#lib/tag-errors'
@@ -62,8 +63,8 @@ function TagForm({ tag, onSaved }: { tag?: Tag; onSaved: (tag: Tag) => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <FieldGroup>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col gap-5">
+      <DialogFormBody>
         <Controller
           control={control}
           name="name"
@@ -90,17 +91,17 @@ function TagForm({ tag, onSaved }: { tag?: Tag; onSaved: (tag: Tag) => void }) {
           )}
         />
         <FormError message={submitError} />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isSubmitting}>
-            {tag ? t('links.form.save') : t('links.form.create')}
+      </DialogFormBody>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            {t('common.cancel')}
           </Button>
-        </DialogFooter>
-      </FieldGroup>
+        </DialogClose>
+        <Button type="submit" disabled={isSubmitting}>
+          {tag ? t('links.form.save') : t('links.form.create')}
+        </Button>
+      </DialogFooter>
     </form>
   )
 }
