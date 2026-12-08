@@ -57,6 +57,15 @@ beforeEach(() => {
 })
 
 describe('ShareDropFilesDialog', () => {
+  it('keeps the action buttons outside the scrollable body', () => {
+    renderDialog()
+    const body = document.querySelector('[data-slot="dialog-body"]')
+    expect(body).toContainElement(screen.getByLabelText('Slug (facultatif)'))
+    for (const button of screen.getAllByRole('button', { name: /Annuler|Créer/ })) {
+      expect(body).not.toContainElement(button)
+    }
+  })
+
   it('lists only the ready files, all checked, with the drop closing by default', () => {
     renderDialog()
 

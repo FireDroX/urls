@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { createFolder, updateFolder, type Folder } from '#api/folders'
+import { DialogFormBody } from '#components/DialogFormBody'
 import { FormError } from '#components/FormError'
 import { Button } from '#components/ui/button'
 import {
@@ -14,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '#components/ui/field'
+import { Field, FieldError, FieldLabel } from '#components/ui/field'
 import { Input } from '#components/ui/input'
 import { extractErrorMessage } from '#lib/api-errors'
 import { folderErrorMessages } from '#lib/folder-errors'
@@ -60,8 +61,8 @@ function FolderForm({ folder, onSaved }: { folder?: Folder; onSaved: (folder: Fo
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <FieldGroup>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col gap-5">
+      <DialogFormBody>
         <Controller
           control={control}
           name="name"
@@ -74,6 +75,7 @@ function FolderForm({ folder, onSaved }: { folder?: Folder; onSaved: (folder: Fo
           )}
         />
         <FormError message={submitError} />
+        </DialogFormBody>
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">
@@ -84,7 +86,6 @@ function FolderForm({ folder, onSaved }: { folder?: Folder; onSaved: (folder: Fo
             {folder ? t('links.form.save') : t('links.form.create')}
           </Button>
         </DialogFooter>
-      </FieldGroup>
     </form>
   )
 }

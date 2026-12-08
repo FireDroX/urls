@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { shareDropFiles, type DropFile } from '#api/drops'
 import type { ShareDetail } from '#api/shares'
+import { DialogFormBody } from '#components/DialogFormBody'
 import { FormError } from '#components/FormError'
 import { Button } from '#components/ui/button'
 import {
@@ -15,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '#components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '#components/ui/field'
 import { Input } from '#components/ui/input'
 import { useFileSize } from '#hooks/useFileSize'
 import { isShareDropFilesStale, shareDropFilesErrorMessage } from '#lib/drop-errors'
@@ -67,8 +68,8 @@ function ShareDropFilesForm({ dropId, readyFiles, onShared, onStale }: ShareDrop
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <FieldGroup>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-col gap-5">
+      <DialogFormBody>
         <Controller
           control={control}
           name="fileIds"
@@ -188,6 +189,7 @@ function ShareDropFilesForm({ dropId, readyFiles, onShared, onStale }: ShareDrop
           )}
         />
         <FormError message={submitError} />
+        </DialogFormBody>
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">
@@ -198,7 +200,6 @@ function ShareDropFilesForm({ dropId, readyFiles, onShared, onStale }: ShareDrop
             {t('drops.share.submit')}
           </Button>
         </DialogFooter>
-      </FieldGroup>
     </form>
   )
 }

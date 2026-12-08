@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — 2026-12-08
+
+- Les fenêtres de création et de modification (redirection, partage, dépôt, partage depuis un dépôt) ne dépassent plus de l'écran : sur un écran peu haut, leurs champs défilent et les boutons restent visibles.
+
 ## 0.3.2 — 2026-12-05
 
 - Sécurité : le backend n'a plus besoin d'un accès public au stockage : les fichiers ne sont servis que par le site, et le stockage peut rester joignable seulement par le réseau interne.
