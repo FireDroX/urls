@@ -237,6 +237,15 @@ body {
 }
 
 @layer utilities {
+  [data-slot=dialog-content] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 2rem);
+  }
+  [data-slot=dialog-content] > [data-slot=dialog-header],
+  [data-slot=dialog-content] [data-slot=dialog-footer] {
+    flex-shrink: 0;
+  }
   [data-slot=button] {
     font-weight: 600;
   }
