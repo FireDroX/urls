@@ -149,17 +149,17 @@ function LinkForm({ link, onSaved }: { link?: Link; onSaved: (link: Link) => voi
           />
         )}
         <FormError message={submitError} />
-        </DialogFormBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isSubmitting}>
-            {link ? t('links.form.save') : t('links.form.create')}
+      </DialogFormBody>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            {t('common.cancel')}
           </Button>
-        </DialogFooter>
+        </DialogClose>
+        <Button type="submit" disabled={isSubmitting}>
+          {link ? t('links.form.save') : t('links.form.create')}
+        </Button>
+      </DialogFooter>
     </form>
   )
 }

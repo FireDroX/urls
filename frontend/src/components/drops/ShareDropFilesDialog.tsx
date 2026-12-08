@@ -189,17 +189,17 @@ function ShareDropFilesForm({ dropId, readyFiles, onShared, onStale }: ShareDrop
           )}
         />
         <FormError message={submitError} />
-        </DialogFormBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isSubmitting}>
-            {t('drops.share.submit')}
+      </DialogFormBody>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            {t('common.cancel')}
           </Button>
-        </DialogFooter>
+        </DialogClose>
+        <Button type="submit" disabled={isSubmitting}>
+          {t('drops.share.submit')}
+        </Button>
+      </DialogFooter>
     </form>
   )
 }

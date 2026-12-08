@@ -206,17 +206,17 @@ function DropForm({ drop, onSaved }: { drop?: Drop; onSaved: (drop: Drop) => voi
         />
         <LinkOrganizationFields control={control} organization={organization} link={drop} idPrefix="drop" />
         <FormError message={submitError} />
-        </DialogFormBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
-          <Button type="submit" disabled={isSubmitting}>
-            {drop ? t('links.form.save') : t('links.form.create')}
+      </DialogFormBody>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            {t('common.cancel')}
           </Button>
-        </DialogFooter>
+        </DialogClose>
+        <Button type="submit" disabled={isSubmitting}>
+          {drop ? t('links.form.save') : t('links.form.create')}
+        </Button>
+      </DialogFooter>
     </form>
   )
 }
