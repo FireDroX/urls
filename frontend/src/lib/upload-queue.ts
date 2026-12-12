@@ -65,11 +65,15 @@ export class UploadQueue {
 
   private readonly tokens = new Map<string, string>()
   private readonly targetOf: UploadTargetResolver
-  private readonly options: UploadQueueOptions
+  private onUploaded: ((upload: UploadedFile) => void) | undefined
 
   constructor(targetOf: UploadTargetResolver, options: UploadQueueOptions = {}) {
     this.targetOf = targetOf
-    this.options = options
+    this.onUploaded = options.onUploaded
+  }
+
+  setUploadedListener(listener: ((upload: UploadedFile) => void) | undefined): void {
+    this.onUploaded = listener
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -195,7 +199,7 @@ export class UploadQueue {
   private finish(key: string): void {
     const item = this.find(key)
     if (item?.fileId) {
-      this.options.onUploaded?.({
+      this.onUploaded?.({
         shareId: item.shareId,
         fileId: item.fileId,
         uploadToken: item.uploadToken,

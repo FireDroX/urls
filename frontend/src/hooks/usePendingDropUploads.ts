@@ -13,6 +13,7 @@ export function usePendingDropUploads(dropId: string, uploads: UseUploads) {
 
   const stored = useMemo(
     () => pendingUploadsOf(dropId),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     [dropId, uploads.revision, uploads.items.length, version],
   )
   const queuedFileIds = new Set(uploads.items.map((item) => item.fileId))

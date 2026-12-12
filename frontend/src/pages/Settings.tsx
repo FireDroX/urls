@@ -47,9 +47,8 @@ function LanguageSetting() {
       toast.success(i18n.t('settings.languageUpdated'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('settings.languageUpdateFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   return (
