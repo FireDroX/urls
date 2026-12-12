@@ -14,11 +14,11 @@ export function useDropDetail(id: string): UseDropDetail {
   const [state, setState] = useState<LoadState<DropDetail>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [refreshes, setRefreshes] = useState(0)
-  const requestKey = `${id}:${attempt}`
-  const [loadedKey, setLoadedKey] = useState(requestKey)
-  if (loadedKey !== requestKey) {
-    setLoadedKey(requestKey)
-    setState({ status: 'loading' })
+  const [loaded, setLoaded] = useState({ id, attempt })
+  if (loaded.id !== id || loaded.attempt !== attempt) {
+    setLoaded({ id, attempt })
+    const followsSavedDrop = loaded.attempt === attempt && state.status === 'ready' && state.value.id === id
+    if (!followsSavedDrop) setState({ status: 'loading' })
   }
 
   useEffect(() => {

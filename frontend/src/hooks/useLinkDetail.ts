@@ -10,13 +10,15 @@ export function failureState(error: unknown): LoadState<never> {
   return isAxiosError(error) && error.response?.status === NOT_FOUND ? { status: 'notFound' } : { status: 'error' }
 }
 
-function useLoader<T>(load: (signal: AbortSignal) => Promise<T>) {
+function useLoader<T>(load: (signal: AbortSignal) => Promise<T>, isSavedValue?: (value: T) => boolean) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState({ load, attempt })
   if (loaded.load !== load || loaded.attempt !== attempt) {
     setLoaded({ load, attempt })
-    setState({ status: 'loading' })
+    const followsSavedValue =
+      loaded.attempt === attempt && state.status === 'ready' && isSavedValue !== undefined && isSavedValue(state.value)
+    if (!followsSavedValue) setState({ status: 'loading' })
   }
 
   useEffect(() => {
@@ -40,7 +42,7 @@ function useLoader<T>(load: (signal: AbortSignal) => Promise<T>) {
 
 export function useLink(id: string) {
   const load = useCallback((signal: AbortSignal) => getLink(id, signal), [id])
-  return useLoader<Link>(load)
+  return useLoader<Link>(load, (link) => link.id === id)
 }
 
 export function useLinkStats(id: string, days: number) {

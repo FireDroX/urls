@@ -13,11 +13,11 @@ export interface UseShareDetail {
 export function useShareDetail(id: string, uploadsRevision: number): UseShareDetail {
   const [state, setState] = useState<LoadState<ShareDetail>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const requestKey = `${id}:${attempt}`
-  const [loadedKey, setLoadedKey] = useState(requestKey)
-  if (loadedKey !== requestKey) {
-    setLoadedKey(requestKey)
-    setState({ status: 'loading' })
+  const [loaded, setLoaded] = useState({ id, attempt })
+  if (loaded.id !== id || loaded.attempt !== attempt) {
+    setLoaded({ id, attempt })
+    const followsSavedShare = loaded.attempt === attempt && state.status === 'ready' && state.value.id === id
+    if (!followsSavedShare) setState({ status: 'loading' })
   }
 
   useEffect(() => {
