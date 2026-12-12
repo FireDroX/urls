@@ -100,10 +100,9 @@ function SharePreview({ share, onExpired, onStale }: SharePreviewProps) {
       startDownload(await requestShareDownload(share.id, file.id, turnstileToken || undefined))
     } catch (downloadError) {
       handleDownloadError(downloadError)
-    } finally {
-      setPendingFileId(null)
-      setTurnstileResetKey((key) => key + 1)
     }
+    setPendingFileId(null)
+    setTurnstileResetKey((key) => key + 1)
   }
 
   return (

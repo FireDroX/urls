@@ -13,10 +13,15 @@ export interface UseShareDetail {
 export function useShareDetail(id: string, uploadsRevision: number): UseShareDetail {
   const [state, setState] = useState<LoadState<ShareDetail>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const requestKey = `${id}:${attempt}`
+  const [loadedKey, setLoadedKey] = useState(requestKey)
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
-    setState({ status: 'loading' })
     getShare(id, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setState({ status: 'ready', value })

@@ -5,10 +5,14 @@ type UnavailableRedirectStatus = Exclude<RedirectStatus, 'active'>
 
 export function useRedirectStatus(id: string): UnavailableRedirectStatus | 'loading' {
   const [status, setStatus] = useState<UnavailableRedirectStatus | 'loading'>('loading')
+  const [loadedId, setLoadedId] = useState(id)
+  if (loadedId !== id) {
+    setLoadedId(id)
+    setStatus('loading')
+  }
 
   useEffect(() => {
     const controller = new AbortController()
-    setStatus('loading')
     getRedirectStatus(id, controller.signal)
       .then((result) => {
         if (result === 'active') {

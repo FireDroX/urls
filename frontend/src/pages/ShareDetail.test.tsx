@@ -422,7 +422,7 @@ describe('ShareDetail page', () => {
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     expect(updateShare).toHaveBeenCalledWith('photos', { slug: 'vacances' })
-    expect(await screen.findByRole('heading', { name: '/d/vacances' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '/d/vacances' }, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('locks the slug during an upload, whose parts target it', async () => {

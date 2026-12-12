@@ -27,10 +27,15 @@ function unavailableState(error: unknown): PublicDropState {
 export function usePublicDrop(id: string) {
   const [state, setState] = useState<PublicDropState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const requestKey = `${id}:${attempt}`
+  const [loadedKey, setLoadedKey] = useState(requestKey)
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
-    setState({ status: 'loading' })
     getPublicDrop(id, controller.signal)
       .then((drop) => setState({ status: 'ready', drop, closedWhileOpen: false }))
       .catch((error: unknown) => {

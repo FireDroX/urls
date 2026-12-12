@@ -14,10 +14,15 @@ export function useDropDetail(id: string): UseDropDetail {
   const [state, setState] = useState<LoadState<DropDetail>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [refreshes, setRefreshes] = useState(0)
+  const requestKey = `${id}:${attempt}`
+  const [loadedKey, setLoadedKey] = useState(requestKey)
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
-    setState({ status: 'loading' })
     getDrop(id, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setState({ status: 'ready', value })

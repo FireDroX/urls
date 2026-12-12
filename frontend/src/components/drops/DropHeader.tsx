@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { PublicDrop } from '#api/public-drops'
 import { useFileSize } from '#hooks/useFileSize'
+import { useNow } from '#hooks/useNow'
 import { formatRelativeTime } from '#utils/relative-time'
 
 function LimitTile({ label, value }: { label: string; value: string }) {
@@ -15,8 +16,9 @@ function LimitTile({ label, value }: { label: string; value: string }) {
 export function DropHeader({ drop }: { drop: PublicDrop }) {
   const { t, i18n } = useTranslation()
   const formatSize = useFileSize()
+  const now = useNow()
   const closes = drop.expiresAt
-    ? formatRelativeTime(new Date(drop.expiresAt), new Date(), i18n.language)
+    ? formatRelativeTime(new Date(drop.expiresAt), new Date(now), i18n.language)
     : t('dropUpload.noExpiry')
 
   return (

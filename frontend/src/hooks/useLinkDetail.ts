@@ -13,10 +13,14 @@ export function failureState(error: unknown): LoadState<never> {
 function useLoader<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [loaded, setLoaded] = useState({ load, attempt })
+  if (loaded.load !== load || loaded.attempt !== attempt) {
+    setLoaded({ load, attempt })
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
-    setState({ status: 'loading' })
     load(controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setState({ status: 'ready', value })
