@@ -93,9 +93,8 @@ export function Files() {
       startDownload(await createFileDownloadUrl(file.publicId))
     } catch (error) {
       toast.error(extractErrorMessage(error, undefined, fileDownloadErrorMessages(t)))
-    } finally {
-      setDownloadingId(null)
     }
+    setDownloadingId(null)
   }
 
   async function confirmDelete(file: StoredFile) {

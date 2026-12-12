@@ -170,9 +170,8 @@ function CheckSection({ link, onChanged }: { link: Link; onChanged: (link: Link)
       toast.success(t('links.health.checked'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('links.health.checkFailed'), linkErrorMessages(t)))
-    } finally {
-      setChecking(false)
     }
+    setChecking(false)
   }
 
   return (

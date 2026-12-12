@@ -16,6 +16,11 @@ export function useFiles(orphansOnly: boolean): UseFiles {
   const { t } = useTranslation()
   const [state, setState] = useState<FilesState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [loadedOrphansOnly, setLoadedOrphansOnly] = useState(orphansOnly)
+  if (loadedOrphansOnly !== orphansOnly) {
+    setLoadedOrphansOnly(orphansOnly)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -35,10 +40,6 @@ export function useFiles(orphansOnly: boolean): UseFiles {
       cancelled = true
     }
   }, [orphansOnly, attempt, t])
-
-  useEffect(() => {
-    setState({ status: 'loading' })
-  }, [orphansOnly])
 
   const reload = useCallback(() => {
     setState({ status: 'loading' })

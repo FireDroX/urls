@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_API_PROXY_TARGET || DEFAULT_API_PROXY_TARGET;
   const links = publicLinkProxy(apiTarget);
   return {
-    plugins: [react(), tailwindcss(), links.plugin],
+    plugins: [react({ compiler: true }), tailwindcss(), links.plugin],
     server: {
       port: DEV_PORT,
       strictPort: true,

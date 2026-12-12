@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-12
+
+- L'interface est désormais compilée avec le compilateur de React : elle se redessine moins souvent et réagit plus fluidement, sans aucun changement visible.
+- Les dates relatives (fermeture d'un dépôt, dernière vérification d'une redirection) se mettent à jour d'elles-mêmes toutes les minutes.
+- Dépendances : ajout d'`oxc-transform-react` (développement uniquement) et activation des règles de lint de React.
+
 ## 0.3.3 — 2026-12-08
 
 - Les fenêtres de création et de modification (redirection, partage, dépôt, partage depuis un dépôt) ne dépassent plus de l'écran : sur un écran peu haut, leurs champs défilent et les boutons restent visibles.

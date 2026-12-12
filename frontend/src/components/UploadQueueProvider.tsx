@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { UploadsContext } from '#hooks/useUploads'
 import { isActiveUpload, UploadQueue, type UploadedFile } from '#lib/upload-queue'
 import type { UploadTargetResolver } from '#lib/upload-target'
@@ -14,11 +14,10 @@ interface UploadQueueProviderProps {
 }
 
 export function UploadQueueProvider({ targetOf, onUploaded, children }: UploadQueueProviderProps) {
-  const onUploadedRef = useRef(onUploaded)
+  const [queue] = useState(() => new UploadQueue(targetOf, { onUploaded }))
   useEffect(() => {
-    onUploadedRef.current = onUploaded
+    queue.setUploadedListener(onUploaded)
   })
-  const [queue] = useState(() => new UploadQueue(targetOf, { onUploaded: (upload) => onUploadedRef.current?.(upload) }))
   const { items } = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   const uploading = items.some(isActiveUpload)
 

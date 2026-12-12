@@ -27,10 +27,15 @@ function unavailableState(error: unknown): PublicShareState {
 export function usePublicShare(id: string) {
   const [state, setState] = useState<PublicShareState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const requestKey = `${id}:${attempt}`
+  const [loadedKey, setLoadedKey] = useState(requestKey)
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey)
+    setState({ status: 'loading' })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
-    setState({ status: 'loading' })
     getPublicShare(id, controller.signal)
       .then((share) => setState({ status: 'ready', share }))
       .catch((error: unknown) => {

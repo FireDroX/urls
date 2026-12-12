@@ -438,6 +438,22 @@ describe('UploadQueue with another upload target', () => {
     )
   })
 
+  it('reports a finished upload to the listener set last', async () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    vi.mocked(uploadNewFile).mockImplementation(({ observer }) => {
+      observer.onOpened(FILE_ID)
+      return Promise.resolve()
+    })
+    const queue = new UploadQueue(() => fakeTarget(), { onUploaded: first })
+    queue.setUploadedListener(second)
+
+    queue.addFiles(SHARE_ID, [file()])
+
+    await vi.waitFor(() => expect(second).toHaveBeenCalledTimes(1))
+    expect(first).not.toHaveBeenCalled()
+  })
+
   it('keeps no request config nor token in the error of a failed upload', async () => {
     const config = { headers: new AxiosHeaders({ 'X-Upload-Token': TOKEN }) }
     const response = {

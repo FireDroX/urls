@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { LinkLastCheck } from '#api/links'
+import { useNow } from '#hooks/useNow'
 import { formatRelativeTime } from '#utils/relative-time'
 
 export interface LastCheckDetails {
@@ -12,6 +13,7 @@ export interface LastCheckDetails {
 
 export function useLastCheckDetails(lastCheck: LinkLastCheck | null): LastCheckDetails {
   const { t, i18n } = useTranslation()
+  const now = useNow()
 
   if (!lastCheck) {
     const result = t('links.health.neverChecked')
@@ -28,7 +30,7 @@ export function useLastCheckDetails(lastCheck: LinkLastCheck | null): LastCheckD
         ? t(`links.health.errorKinds.${lastCheck.errorKind}`)
         : t('links.health.noCode')
   const checkedAt = new Date(lastCheck.checkedAt)
-  const relativeDate = formatRelativeTime(checkedAt, new Date(), i18n.language)
+  const relativeDate = formatRelativeTime(checkedAt, new Date(now), i18n.language)
   const fullDate = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(checkedAt)
   const summary = [result, lastCheck.statusCode !== null || lastCheck.errorKind ? code : null, fullDate]
     .filter(Boolean)

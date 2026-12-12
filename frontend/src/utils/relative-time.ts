@@ -6,6 +6,8 @@ const UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
   { unit: 'minute', seconds: 60 },
 ]
 
+export const RELATIVE_TIME_REFRESH_MS = 60_000
+
 export function formatRelativeTime(date: Date, now: Date, locale: string): string {
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   const elapsed = Math.round((date.getTime() - now.getTime()) / 1000)

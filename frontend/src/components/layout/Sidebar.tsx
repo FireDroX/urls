@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowRightLeft, FileWarning, Files, Folder, FolderUp, Inbox, LayoutDashboard, Plus, Settings, Tags } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -121,7 +121,7 @@ function OrganizationSections() {
   const { t } = useTranslation()
   const location = useLocation()
   const { options, reload } = useLinkOrganizationOptions()
-  const lastReady = useRef<LinkOrganizationOptions | null>(null)
+  const [lastReady, setLastReady] = useState<LinkOrganizationOptions | null>(null)
 
   const loadedPath = useRef(location.pathname)
 
@@ -131,8 +131,8 @@ function OrganizationSections() {
     reload()
   }, [location.pathname, reload])
 
-  if (options.status === 'ready') lastReady.current = options
-  const visible = options.status === 'error' ? null : lastReady.current
+  if (options.status === 'ready' && options !== lastReady) setLastReady(options)
+  const visible = options.status === 'error' ? null : options.status === 'ready' ? options : lastReady
   if (!visible || (visible.folders.length === 0 && visible.tags.length === 0)) return null
   return (
     <div data-slot="sidebar-organization" className="-mx-1 flex min-h-0 shrink flex-col gap-1 overflow-y-auto px-1 pb-1">
