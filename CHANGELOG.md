@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-20
+
+- Sécurité : les images Docker passent à Node.js 26.15.1, qui corrige CVE-2026-143945 (un JSON malformé envoyé à l'API, y compris sur les pages publiques de partage et de dépôt, pouvait faire planter le backend, voire exécuter du code).
+- Dépendances : `minimatch` 11.0.10 (correctif de sécurité, outils de développement uniquement).
+- Dépendances : NestJS 12.7.3, `@aws-sdk/client-s3` 3.1194.0, `mysql2` 3.27.0, `typeorm` 1.1.4, `helmet` 8.3.1 et `file-type` 22.4.0 côté backend ; `axios` 1.22.0, `react-router` 8.5.5, `radix-ui` 1.9.1, `react-hook-form` 7.94.0, `i18next` 27.2.15 et `recharts` 3.11.3 côté interface ; `vite` 8.4.4, `eslint` 10.17.0, `oxlint` 1.98.0 et `prettier` 3.10.3 (outils de développement).
+
 ## 0.4.0 — 2026-12-12
 
 - L'interface est désormais compilée avec le compilateur de React : elle se redessine moins souvent et réagit plus fluidement, sans aucun changement visible.
