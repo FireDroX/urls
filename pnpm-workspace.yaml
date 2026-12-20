@@ -7,14 +7,15 @@ allowBuilds:
   msw: false
 # minimatch: @ts-morph/common (pulled by shadcn) still pins 10, affected by
 # GHSA-g3hv-75wg-m249; @nestjs/cli 12.0.13 pinned 11.0.5, affected by
-# GHSA-cf2h-pxjq-68xw and GHSA-hqmv-qgp3-jx75 (fixed in 11.0.8). @ts-morph only
+# GHSA-cf2h-pxjq-68xw and GHSA-hqmv-qgp3-jx75 (fixed in 11.0.8), and 11.0.6 to
+# 11.0.9 are affected by GHSA-3924-r96c-gp9w (fixed in 11.0.10). @ts-morph only
 # calls minimatch() and Minimatch#match, which 11 keeps. Drop this once every
-# dependent asks for >= 11.0.8.
+# dependent asks for >= 11.0.10.
 # cross-spawn: eslint asks for ^7.0.6, affected by GHSA-ghv9-86vm-4v8m (command
 # injection on Windows batch files, fixed in 7.1.0). Drop this once eslint's
 # lockfile resolution reaches 7.1.0 on its own.
 overrides:
-  'minimatch@<11.0.8': ^11.0.8
+  'minimatch@<11.0.10': ^11.0.10
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
 auditConfig:
   ignoreGhsas:
